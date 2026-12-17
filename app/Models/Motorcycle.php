@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Motorcycle extends Model
 {
@@ -24,5 +25,15 @@ class Motorcycle extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function latestCompletedBooking(): HasOne
+    {
+        return $this->hasOne(Booking::class)->ofMany(
+            ['booking_date' => 'max', 'id' => 'max'],
+            function ($query) {
+                $query->where('status', 'completed');
+            }
+        );
     }
 }

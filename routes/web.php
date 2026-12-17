@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CustomerDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -20,9 +21,14 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/customer/dashboard', function () {
-        return view('customer.dashboard');
-    })->name('customer.dashboard');
+    Route::get('/customer/dashboard', [CustomerDashboardController::class, 'index'])
+        ->name('customer.dashboard');
+    Route::post('/customer/motorcycles', [CustomerDashboardController::class, 'storeMotorcycle'])
+        ->name('customer.motorcycles.store');
+    Route::post('/customer/bookings', [CustomerDashboardController::class, 'storeBooking'])
+        ->name('customer.bookings.store');
+    Route::post('/customer/messages', [CustomerDashboardController::class, 'storeMessage'])
+        ->name('customer.messages.store');
 
     Route::get('/mechanic/dashboard', function () {
         return view('mechanic.dashboard');
