@@ -27,7 +27,8 @@
             position: relative;
             overflow: hidden;
             background:
-                radial-gradient(120% 120% at 20% 10%, #23262f 0%, #14151a 55%, #0b0c0f 100%);
+                linear-gradient(rgba(11, 12, 15, 0.45), rgba(11, 12, 15, 0.45)),
+                url("{{ asset('images/login-banner.png') }}") center / cover no-repeat;
             color: #fff;
         }
 
@@ -47,15 +48,16 @@
         .gopit-stage__tag {
             position: relative;
             z-index: 2;
-            color: rgba(255, 255, 255, 0.72);
+            color: rgba(255, 255, 255, 0.78);
             max-width: 22rem;
         }
 
         .gopit-bubble {
             position: absolute;
+            z-index: 1;
             border-radius: 50%;
             background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             animation: gopit-float 14s ease-in-out infinite;
         }
 
@@ -79,32 +81,71 @@
             color: #2b2d33;
         }
 
+        .gopit-field { margin-bottom: 1rem; }
+        .gopit-field--last { margin-bottom: 1.5rem; }
+
         .gopit-input {
+            display: block;
+            width: 100%;
+            font-size: 1rem;
+            color: var(--gopit-ink);
             background: #f4f5f7;
             border: 1px solid #e3e5e9;
             padding: 0.85rem 1rem;
             border-radius: 0.6rem;
+            box-sizing: border-box;
         }
 
+        .gopit-input::placeholder { color: #8a8d94; }
+
         .gopit-input:focus {
+            outline: none;
             background: #fff;
             border-color: var(--gopit-red);
-            box-shadow: 0 0 0 0.2rem rgba(225, 29, 42, 0.18);
+            box-shadow: 0 0 0 3px rgba(225, 29, 42, 0.18);
+        }
+
+        .gopit-pass {
+            display: flex;
+            align-items: stretch;
+            background: #f4f5f7;
+            border: 1px solid #e3e5e9;
+            border-radius: 0.6rem;
+            overflow: hidden;
+        }
+
+        .gopit-pass .gopit-input {
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+            border-radius: 0;
+        }
+
+        .gopit-pass .gopit-input:focus {
+            background: transparent;
+            box-shadow: none;
         }
 
         .gopit-pass-toggle {
-            border: 1px solid #e3e5e9;
-            border-left: 0;
-            background: #f4f5f7;
+            flex: 0 0 auto;
+            border: 0;
+            background: transparent;
             color: #5b5e66;
-            border-radius: 0 0.6rem 0.6rem 0;
+            padding: 0 0.9rem;
+            cursor: pointer;
+        }
+
+        .gopit-pass:focus-within {
+            background: #fff;
+            border-color: var(--gopit-red);
+            box-shadow: 0 0 0 3px rgba(225, 29, 42, 0.18);
         }
 
         .gopit-pass-toggle:hover { color: var(--gopit-ink); }
 
         .gopit-pass-toggle:focus-visible {
             outline: 2px solid var(--gopit-red);
-            outline-offset: 2px;
+            outline-offset: -3px;
         }
 
         .gopit-btn {
@@ -143,11 +184,12 @@
 <body>
     <div class="container-fluid gopit-shell p-0">
         <div class="row g-0 gopit-shell">
-            <section class="col-lg-6 gopit-stage d-flex flex-column justify-content-center align-items-start p-5">
+            <section class="col-lg-6 gopit-stage d-flex flex-column justify-content-center align-items-center text-center p-5">
                 <span class="gopit-bubble" aria-hidden="true"></span>
                 <span class="gopit-bubble" aria-hidden="true"></span>
                 <span class="gopit-bubble" aria-hidden="true"></span>
                 <span class="gopit-bubble" aria-hidden="true"></span>
+
                 <p class="gopit-stage__brand mb-3">Go<span>Pit</span></p>
                 <p class="gopit-stage__tag mb-0">Book your service slot, chat with your mechanic, and track every job on your bike.</p>
             </section>
@@ -158,16 +200,17 @@
                     <p class="text-secondary mb-4">Sign in to manage your bookings.</p>
 
                     <form action="#" method="POST" novalidate>
-                        <div class="mb-3">
+                        @csrf
+                        <div class="gopit-field">
                             <label for="email" class="form-label gopit-label">Email</label>
-                            <input type="email" id="email" name="email" class="form-control gopit-input" placeholder="you@example.com" autocomplete="email" required>
+                            <input type="email" id="email" name="email" class="gopit-input" placeholder="you@example.com" autocomplete="email" required>
                         </div>
 
-                        <div class="mb-4">
+                        <div class="gopit-field--last">
                             <label for="password" class="form-label gopit-label">Password</label>
-                            <div class="input-group">
-                                <input type="password" id="password" name="password" class="form-control gopit-input" style="border-right:0;border-radius:0.6rem 0 0 0.6rem;" placeholder="Enter your password" autocomplete="current-password" required>
-                                <button type="button" class="btn gopit-pass-toggle" id="togglePassword" aria-label="Show password" aria-pressed="false">
+                            <div class="gopit-pass">
+                                <input type="password" id="password" name="password" class="gopit-input" placeholder="Enter your password" autocomplete="current-password" required>
+                                <button type="button" class="gopit-pass-toggle" id="togglePassword" aria-label="Show password" aria-pressed="false">
                                     <i class="bi bi-eye" id="togglePasswordIcon" aria-hidden="true"></i>
                                 </button>
                             </div>
@@ -183,5 +226,19 @@
             </main>
         </div>
     </div>
+    <script>
+        const toggleBtn = document.getElementById('togglePassword');
+        const passInput = document.getElementById('password');
+        const toggleIcon = document.getElementById('togglePasswordIcon');
+
+        toggleBtn.addEventListener('click', () => {
+            const isPassword = passInput.type === 'password';
+            passInput.type = isPassword ? 'text' : 'password';
+            toggleIcon.classList.toggle('bi-eye', !isPassword);
+            toggleIcon.classList.toggle('bi-eye-slash', isPassword);
+            toggleBtn.setAttribute('aria-pressed', String(isPassword));
+            toggleBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        });
+    </script>
 </body>
 </html>
