@@ -198,6 +198,12 @@
                 <div class="gopit-form-wrap">
                     <h1 class="h2 fw-bold mb-1">Welcome back</h1>
                     <p class="text-secondary mb-4">Sign in to manage your bookings.</p>
+                    
+                    @if ($errors->any())
+                        <div class="alert alert-danger py-2 px-3 small" role="alert">
+                            {{ $errors->first() }}
+                        </div>
+                    @endif
 
                     <form action="#" method="POST" novalidate>
                         @csrf
