@@ -282,6 +282,11 @@
             color: var(--gopit-muted);
         }
 
+        .spinner-border {
+            --bs-spinner-animation-speed: 1.4s;
+            animation-duration: 1.4s;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *,
             *::before,
@@ -321,15 +326,6 @@
                         </div>
                         <div class="modal-footer gopit-modal-footer">
                             <button type="button" class="btn gopit-outline-btn" data-bs-dismiss="modal">Close</button>
-                            <button
-                                type="button"
-                                class="btn gopit-cta-btn"
-                                data-bs-dismiss="modal"
-                                data-bs-toggle="modal"
-                                data-bs-target="#addMotorcycleModal"
-                            >
-                                Add New Motorcycle
-                            </button>
                         </div>
                     @else
                         <form action="{{ route('customer.bookings.store') }}" method="POST" data-loading-form>
@@ -501,16 +497,7 @@
                             </div>
                         @endif
                     </div>
-                    <div class="modal-footer gopit-modal-footer justify-content-between">
-                        <button
-                            type="button"
-                            class="btn gopit-cta-btn"
-                            data-bs-dismiss="modal"
-                            data-bs-toggle="modal"
-                            data-bs-target="#addMotorcycleModal"
-                        >
-                            Add New Motorcycle
-                        </button>
+                    <div class="modal-footer gopit-modal-footer">
                         <button type="button" class="btn gopit-outline-btn" data-bs-dismiss="modal">Close</button>
                     </div>
                 </div>

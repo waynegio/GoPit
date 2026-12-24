@@ -2,9 +2,15 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerDashboardController;
+use App\Http\Controllers\MechanicDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    $user = auth()->user();
+    if ($user) {
+        return redirect()->route($user->isMechanic() ? 'mechanic.dashboard' : 'customer.dashboard');
+    }
+
     return redirect()->route('login');
 });
 
@@ -30,7 +36,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/customer/messages', [CustomerDashboardController::class, 'storeMessage'])
         ->name('customer.messages.store');
 
-    Route::get('/mechanic/dashboard', function () {
-        return view('mechanic.dashboard');
-    })->name('mechanic.dashboard');
+    Route::get('/mechanic/dashboard', [MechanicDashboardController::class, 'index'])
+        ->name('mechanic.dashboard');
+    Route::patch('/mechanic/bookings/{booking}/status', [MechanicDashboardController::class, 'updateBooking'])
+        ->name('mechanic.bookings.update');
+    Route::post('/mechanic/bookings/{booking}/spareparts', [MechanicDashboardController::class, 'addBookingSparepart'])
+        ->name('mechanic.bookings.spareparts.store');
+    Route::delete('/mechanic/bookings/{booking}/spareparts/{bookingSparepart}', [MechanicDashboardController::class, 'removeBookingSparepart'])
+        ->name('mechanic.bookings.spareparts.destroy');
+    Route::post('/mechanic/spareparts', [MechanicDashboardController::class, 'storeSparepart'])
+        ->name('mechanic.spareparts.store');
+    Route::post('/mechanic/messages', [MechanicDashboardController::class, 'storeMessage'])
+        ->name('mechanic.messages.store');
 });

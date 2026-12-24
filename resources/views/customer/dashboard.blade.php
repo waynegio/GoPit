@@ -18,6 +18,67 @@
         color: var(--gopit-ink);
     }
 
+    .gopit-empty-panel {
+        background-color: #ffffff;
+        border: 1px solid var(--gopit-border);
+        border-radius: 1rem;
+        padding: 1.75rem;
+    }
+
+    .gopit-empty-title {
+        font-size: clamp(1.5rem, 2.5vw, 2rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--gopit-ink);
+    }
+
+    .gopit-empty-copy {
+        color: var(--gopit-muted);
+        max-width: 34rem;
+    }
+
+    .gopit-empty-steps {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .gopit-empty-steps li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        color: var(--gopit-ink);
+        font-size: 0.94rem;
+    }
+
+    .gopit-empty-steps i {
+        color: var(--gopit-red);
+        font-size: 1.05rem;
+        margin-top: 0.1rem;
+        flex-shrink: 0;
+    }
+
+    .gopit-empty-media {
+        background: radial-gradient(120% 120% at 30% 20%, #2a2d36 0%, #14151a 70%);
+        border: 1px solid var(--gopit-border);
+        border-radius: 0.85rem;
+        padding: 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .gopit-empty-media img {
+        width: 100%;
+        max-width: 320px;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        border-radius: 0.5rem;
+    }
+
     .gopit-tag {
         display: inline-flex;
         align-items: center;
@@ -50,7 +111,7 @@
     .gopit-chip--progress {
         background-color: #fdf2e3;
         border: 1px solid #f3d8a8;
-        color: #9a5b00;
+        color: #8a5000;
     }
 
     .gopit-chip--progress .gopit-chip__dot {
@@ -60,7 +121,7 @@
     .gopit-chip--done {
         background-color: #e7f6ec;
         border: 1px solid #b6e2c5;
-        color: #1b7a3d;
+        color: #166534;
     }
 
     .gopit-bike-photo {
@@ -69,13 +130,7 @@
         height: auto;
         object-fit: cover;
         border-radius: 0.6rem;
-        background:
-            radial-gradient(120% 120% at 30% 20%, #2a2d36 0%, #14151a 70%);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #71757f;
-        font-size: 0.8rem;
+        background: radial-gradient(120% 120% at 30% 20%, #2a2d36 0%, #14151a 70%);
         border: 1px solid var(--gopit-border);
     }
 
@@ -184,7 +239,7 @@
     }
 
     .gopit-progress__step--current .gopit-progress__label {
-        color: var(--gopit-red);
+        color: var(--gopit-red-dark);
         font-weight: 700;
     }
 
@@ -259,172 +314,310 @@
         border-bottom: 0;
     }
 
-    .gopit-link-btn {
-        background: none;
-        border: none;
-        padding: 0;
-        color: var(--gopit-muted);
-        font-size: 0.9rem;
-        font-weight: 600;
-    }
-
-    .gopit-link-btn:hover {
-        color: var(--gopit-ink);
-        text-decoration: underline;
-    }
-
-    .gopit-link-btn:focus-visible {
-        outline: 2px solid var(--gopit-red);
-        outline-offset: 2px;
+    .gopit-empty-box {
+        background-color: var(--gopit-surface);
+        border: 1px dashed var(--gopit-border);
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        text-align: center;
     }
 
     @media (min-width: 768px) {
         .gopit-panel {
             padding: 1.75rem;
         }
+
+        .gopit-empty-panel {
+            padding: 2.5rem;
+        }
     }
 </style>
 @endpush
 
 @section('content')
-    <div class="row g-4 mb-4">
-        <div class="col-12 col-lg-7">
-            <section class="gopit-panel" aria-labelledby="my-motorcycle-heading">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <h1 class="gopit-panel__heading mb-0" id="my-motorcycle-heading">My Motorcycle</h1>
-                    <span class="gopit-tag">Primary Bike</span>
+    @if (session('status'))
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="status">
+            {{ session('status') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    @if ($motorcycles->isEmpty())
+        <section class="gopit-empty-panel" aria-labelledby="empty-garage-heading">
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-lg-7">
+                    <span class="gopit-tag mb-3">Garage Setup</span>
+                    <h1 class="gopit-empty-title mb-2" id="empty-garage-heading">Add your first motorcycle</h1>
+                    <p class="gopit-empty-copy mb-4">
+                        You have not registered a motorcycle yet. Add your bike details once to book service slots, follow workshop progress, and keep your service history in one place.
+                    </p>
+
+                    <ul class="gopit-empty-steps mb-4">
+                        <li>
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                            <span>Register your plate number, brand, and model in seconds.</span>
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                            <span>Pick a workshop date and get a queue number right away.</span>
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                            <span>View mechanic notes, odometer updates, and past services anytime.</span>
+                        </li>
+                    </ul>
+
+                    <button
+                        type="button"
+                        class="btn gopit-cta-btn px-4 py-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#addMotorcycleModal"
+                    >
+                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add Motorcycle
+                    </button>
                 </div>
 
-                <div class="row g-4 align-items-center">
-                    <div class="col-12 col-sm-5">
+                <div class="col-12 col-lg-5">
+                    <div class="gopit-empty-media">
                         <img
                             src="{{ asset('images/motor.png') }}"
-                            alt="Honda Vario 160"
+                            alt="Motorcycle illustration"
                             width="320"
                             height="200"
-                            class="gopit-bike-photo"
                         >
                     </div>
+                </div>
+            </div>
+        </section>
+    @else
+        @php
+            $latestCompleted = $selectedMotorcycle->latestCompletedBooking;
+            $latestMessage = $activeConversation?->messages?->last();
+            $stepOrder = ['pending' => 0, 'confirmed' => 1, 'in_progress' => 2, 'completed' => 3];
+            $currentStep = $activeBooking ? ($stepOrder[$activeBooking->status] ?? 0) : -1;
+        @endphp
 
-                    <div class="col-12 col-sm-7">
-                        <div class="gopit-bike-name mb-2">Honda Vario 160</div>
-                        <span class="gopit-plate-tag mb-3">B 4821 KTP</span>
-
-                        <div class="gopit-odo d-flex align-items-center gap-2 mt-3 mb-3">
-                            <i class="bi bi-speedometer2" aria-hidden="true"></i>
-                            <span>Odometer: <strong>12,450 km</strong></span>
+        <div class="row g-4 mb-4">
+            <div class="col-12 col-lg-7">
+                <section class="gopit-panel" aria-labelledby="my-motorcycle-heading">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <h1 class="gopit-panel__heading mb-0" id="my-motorcycle-heading">My Motorcycle</h1>
+                            <span class="gopit-tag">{{ $motorcycles->count() > 1 ? 'Selected Bike' : 'Primary Bike' }}</span>
                         </div>
 
-                        <div class="gopit-reminder mb-3">
-                            <div class="gopit-reminder__label mb-1">Next Service Reminder</div>
-                            <div class="gopit-reminder__value d-flex align-items-center gap-2">
-                                <i class="bi bi-calendar-event" aria-hidden="true"></i>
-                                <span>15,000 km or 29 Dec 2026</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            @if ($motorcycles->count() > 1)
+                                <button
+                                    type="button"
+                                    class="btn gopit-outline-btn btn-sm"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#motorcyclesListModal"
+                                >
+                                    Switch Bike
+                                </button>
+                            @endif
+                            <button
+                                type="button"
+                                class="btn gopit-outline-btn btn-sm"
+                                data-bs-toggle="modal"
+                                data-bs-target="#addMotorcycleModal"
+                            >
+                                Add Bike
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-4 align-items-center">
+                        <div class="col-12 col-sm-5">
+                            <img
+                                src="{{ asset('images/motor.png') }}"
+                                alt="{{ $selectedMotorcycle->brand }} {{ $selectedMotorcycle->model }}"
+                                width="320"
+                                height="200"
+                                class="gopit-bike-photo"
+                            >
+                        </div>
+
+                        <div class="col-12 col-sm-7">
+                            <div class="gopit-bike-name mb-2">
+                                {{ $selectedMotorcycle->brand }} {{ $selectedMotorcycle->model }}@if ($selectedMotorcycle->year) ({{ $selectedMotorcycle->year }})@endif
                             </div>
+                            <span class="gopit-plate-tag mb-3">{{ $selectedMotorcycle->plate_number }}</span>
+
+                            <div class="gopit-odo d-flex align-items-center gap-2 mt-3 mb-3">
+                                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                                @if ($latestCompleted?->odometer !== null)
+                                    <span>Last Odometer: <strong>{{ number_format($latestCompleted->odometer, 0, ',', '.') }} km</strong></span>
+                                @else
+                                    <span>Last Odometer: <strong>Not recorded yet</strong></span>
+                                @endif
+                            </div>
+
+                            @if ($latestCompleted && ($latestCompleted->next_service_km || $latestCompleted->next_service_date))
+                                <div class="gopit-reminder mb-3">
+                                    <div class="gopit-reminder__label mb-1">Next Service Reminder</div>
+                                    <div class="gopit-reminder__value d-flex align-items-center gap-2">
+                                        <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                                        <span>
+                                            @if ($latestCompleted->next_service_km)
+                                                {{ number_format($latestCompleted->next_service_km, 0, ',', '.') }} km
+                                            @endif
+                                            @if ($latestCompleted->next_service_km && $latestCompleted->next_service_date)
+                                                or
+                                            @endif
+                                            @if ($latestCompleted->next_service_date)
+                                                {{ $latestCompleted->next_service_date->format('d M Y') }}
+                                            @endif
+                                        </span>
+                                    </div>
+                                </div>
+                            @endif
+
+                            <button
+                                type="button"
+                                class="btn gopit-cta-btn btn-sm"
+                                data-bs-toggle="modal"
+                                data-bs-target="#bookServiceModal"
+                            >
+                                Book Service
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-lg-5">
+                <section class="gopit-panel d-flex flex-column" aria-labelledby="active-service-heading">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                        <div>
+                            <h2 class="gopit-panel__heading mb-0" id="active-service-heading">Active Service</h2>
+                            @if ($activeBooking)
+                                <div class="small gopit-text-muted">Queue #{{ $activeBooking->queue_number }}</div>
+                            @endif
+                        </div>
+                        @if ($activeBooking)
+                            <span class="gopit-chip gopit-chip--progress">
+                                <span class="gopit-chip__dot" aria-hidden="true"></span>
+                                {{ ucwords(str_replace('_', ' ', $activeBooking->status)) }}
+                            </span>
+                        @endif
+                    </div>
+
+                    @if ($activeBooking)
+                        <ol class="gopit-progress list-unstyled mb-4" aria-label="Service progress">
+                            @foreach (['Booked', 'Confirmed', 'In Service', 'Ready'] as $index => $label)
+                                <li
+                                    class="gopit-progress__step {{ $index < $currentStep ? 'gopit-progress__step--done' : '' }} {{ $index === $currentStep ? 'gopit-progress__step--current' : '' }}"
+                                    @if ($index === $currentStep) aria-current="step" @endif
+                                >
+                                    <span class="gopit-progress__mark" aria-hidden="true"></span>
+                                    <span class="gopit-progress__label">{{ $label }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
+
+                        <div class="gopit-slot d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-calendar3" aria-hidden="true"></i>
+                            <span>Service Date: <strong>{{ $activeBooking->booking_date?->format('d M Y') }}</strong></span>
                         </div>
 
-                        <button type="button" class="btn gopit-outline-btn btn-sm" title="Coming soon" aria-disabled="true">
-                            View Details
-                        </button>
-                    </div>
-                </div>
-            </section>
+                        @if ($latestMessage)
+                            <div class="gopit-chat-preview mb-3">
+                                <span class="gopit-avatar" aria-hidden="true">{{ strtoupper(substr($latestMessage->sender?->name ?? 'M', 0, 1)) }}</span>
+                                <div>
+                                    <div class="gopit-chat-preview__role">{{ $latestMessage->sender?->name ?? 'Mechanic' }}</div>
+                                    <p class="gopit-chat-preview__text mb-0">{{ $latestMessage->body }}</p>
+                                </div>
+                            </div>
+                        @elseif ($activeBooking->complaint)
+                            <div class="gopit-chat-preview mb-3">
+                                <span class="gopit-avatar" aria-hidden="true">N</span>
+                                <div>
+                                    <div class="gopit-chat-preview__role">Your Service Note</div>
+                                    <p class="gopit-chat-preview__text mb-0">{{ $activeBooking->complaint }}</p>
+                                </div>
+                            </div>
+                        @endif
+                    @else
+                        <div class="gopit-empty-box my-auto">
+                            <p class="fw-semibold gopit-text-ink mb-1">No active service</p>
+                            <p class="small gopit-text-muted mb-3">
+                                {{ $selectedMotorcycle->brand }} {{ $selectedMotorcycle->model }} has no pending or in-progress booking right now.
+                            </p>
+                            <button
+                                type="button"
+                                class="btn gopit-outline-btn btn-sm"
+                                data-bs-toggle="modal"
+                                data-bs-target="#bookServiceModal"
+                            >
+                                Book Service Slot
+                            </button>
+                        </div>
+                    @endif
+                </section>
+            </div>
         </div>
 
-        <div class="col-12 col-lg-5">
-            <section class="gopit-panel" aria-labelledby="active-service-heading">
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-                    <div>
-                        <h2 class="gopit-panel__heading mb-0" id="active-service-heading">Active Service</h2>
-                        <div class="small gopit-text-muted">GP-20261217-001</div>
-                    </div>
-                    <span class="gopit-chip gopit-chip--progress">
-                        <span class="gopit-chip__dot" aria-hidden="true"></span> In Progress
-                    </span>
+        <section class="gopit-panel" aria-labelledby="history-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="gopit-panel__heading mb-1" id="history-heading">Recent Service History</h2>
+                    <p class="small gopit-text-muted mb-0">
+                        {{ $recentCompletedBookings->isEmpty() ? 'Completed services for this motorcycle appear here' : 'Showing last ' . $recentCompletedBookings->count() . ' completed services' }}
+                    </p>
                 </div>
 
-                <ol class="gopit-progress list-unstyled mb-4" aria-label="Service progress">
-                    <li class="gopit-progress__step gopit-progress__step--done">
-                        <span class="gopit-progress__mark" aria-hidden="true"></span>
-                        <span class="gopit-progress__label">Booked</span>
-                    </li>
-                    <li class="gopit-progress__step gopit-progress__step--done">
-                        <span class="gopit-progress__mark" aria-hidden="true"></span>
-                        <span class="gopit-progress__label">Inspection</span>
-                    </li>
-                    <li class="gopit-progress__step gopit-progress__step--current" aria-current="step">
-                        <span class="gopit-progress__mark" aria-hidden="true"></span>
-                        <span class="gopit-progress__label">In Service</span>
-                    </li>
-                    <li class="gopit-progress__step">
-                        <span class="gopit-progress__mark" aria-hidden="true"></span>
-                        <span class="gopit-progress__label">Ready</span>
-                    </li>
-                </ol>
+                @if ($bookings->isNotEmpty())
+                    <button
+                        type="button"
+                        class="btn gopit-outline-btn btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#serviceHistoryModal"
+                    >
+                        View All History
+                    </button>
+                @endif
+            </div>
 
-                <div class="gopit-slot d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-clock" aria-hidden="true"></i>
-                    <span>Service Slot: <strong>Today, 10:00 AM</strong></span>
+            @if ($recentCompletedBookings->isEmpty())
+                <div class="gopit-empty-box">
+                    <p class="fw-semibold gopit-text-ink mb-1">No completed services yet</p>
+                    <p class="small gopit-text-muted mb-0">
+                        Once a workshop visit for {{ $selectedMotorcycle->brand }} {{ $selectedMotorcycle->model }} is completed, it will be listed here.
+                    </p>
                 </div>
-
-                <div class="gopit-chat-preview mb-3">
-                    <span class="gopit-avatar" aria-hidden="true">M</span>
-                    <div>
-                        <div class="gopit-chat-preview__role">Mechanic</div>
-                        <p class="gopit-chat-preview__text mb-0">Ban belakang mulai tipis, setuju diganti?</p>
-                    </div>
+            @else
+                <div class="table-responsive">
+                    <table class="gopit-history-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Motorcycle</th>
+                                <th scope="col">Mechanic Notes</th>
+                                <th scope="col">Odometer</th>
+                                <th scope="col">Parts Total</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($recentCompletedBookings as $booking)
+                                @php
+                                    $partsTotal = $booking->bookingSpareparts->sum(fn ($item) => $item->quantity * $item->price);
+                                @endphp
+                                <tr>
+                                    <td>{{ $booking->booking_date?->format('d M Y') }}</td>
+                                    <td>{{ $booking->motorcycle?->brand }} {{ $booking->motorcycle?->model }}</td>
+                                    <td>{{ $booking->mechanic_notes ?? $booking->complaint ?? 'Routine service' }}</td>
+                                    <td>{{ $booking->odometer !== null ? number_format($booking->odometer, 0, ',', '.') . ' km' : '-' }}</td>
+                                    <td>Rp {{ number_format($partsTotal, 0, ',', '.') }}</td>
+                                    <td><span class="gopit-chip gopit-chip--done">Completed</span></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-
-                <button type="button" class="btn gopit-outline-btn w-100" title="Coming soon" aria-disabled="true">
-                    <i class="bi bi-chat-dots me-1" aria-hidden="true"></i> Open Chat &amp; Approve
-                </button>
-            </section>
-        </div>
-    </div>
-
-    <section class="gopit-panel" aria-labelledby="history-heading">
-        <h2 class="gopit-panel__heading mb-1" id="history-heading">Recent Service History</h2>
-        <p class="small gopit-text-muted mb-3">Showing last 3 services</p>
-
-        <div class="table-responsive">
-            <table class="gopit-history-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Motorcycle</th>
-                        <th scope="col">Services Done</th>
-                        <th scope="col">Total</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>14 Nov 2026</td>
-                        <td>Honda Vario 160</td>
-                        <td>Ganti Oli &amp; Servis Rutin</td>
-                        <td>Rp 135.000</td>
-                        <td><span class="gopit-chip gopit-chip--done">Completed</span></td>
-                        <td><button type="button" class="gopit-link-btn" title="Coming soon" aria-disabled="true">Receipt</button></td>
-                    </tr>
-                    <tr>
-                        <td>02 Sep 2026</td>
-                        <td>Honda Vario 160</td>
-                        <td>Servis CVT &amp; Kampas Rem</td>
-                        <td>Rp 210.000</td>
-                        <td><span class="gopit-chip gopit-chip--done">Completed</span></td>
-                        <td><button type="button" class="gopit-link-btn" title="Coming soon" aria-disabled="true">Receipt</button></td>
-                    </tr>
-                    <tr>
-                        <td>18 Jun 2026</td>
-                        <td>Honda Vario 160</td>
-                        <td>Ganti Oli Mesin</td>
-                        <td>Rp 65.000</td>
-                        <td><span class="gopit-chip gopit-chip--done">Completed</span></td>
-                        <td><button type="button" class="gopit-link-btn" title="Coming soon" aria-disabled="true">Receipt</button></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
+            @endif
+        </section>
+    @endif
 @endsection

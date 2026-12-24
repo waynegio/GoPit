@@ -6,7 +6,7 @@
 <header class="gopit-header">
     <div class="gopit-container">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-md-3 py-2 py-md-3">
-            <a href="{{ route('customer.dashboard') }}" class="gopit-brand text-decoration-none flex-shrink-0 order-1">
+            <a href="{{ Auth::user()?->isMechanic() ? route('mechanic.dashboard') : route('customer.dashboard') }}" class="gopit-brand text-decoration-none flex-shrink-0 order-1">
                 Go<span>Pit</span>
             </a>
 
@@ -49,27 +49,41 @@
                 </div>
             @endif
 
-            <nav class="d-flex align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Customer navigation">
-                <button
-                    type="button"
-                    class="btn gopit-icon-btn"
-                    data-bs-toggle="modal"
-                    data-bs-target="#serviceHistoryModal"
-                    aria-label="Service history"
-                    title="Service history"
-                >
-                    <i class="bi bi-clock-history" aria-hidden="true"></i>
-                </button>
-                
-                <button
-                    type="button"
-                    class="btn gopit-cta-btn"
-                    data-bs-toggle="modal"
-                    data-bs-target="#bookServiceModal"
-                >
-                    Book Now
-                </button>
-            </nav>
+            @if (Auth::user()?->isMechanic())
+                <nav class="d-flex align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Mechanic navigation">
+                    <span class="badge text-bg-dark px-2 py-2">Mechanic Admin</span>
+                    <button
+                        type="button"
+                        class="btn gopit-cta-btn"
+                        data-bs-toggle="modal"
+                        data-bs-target="#addSparepartModal"
+                    >
+                        Add Sparepart
+                    </button>
+                </nav>
+            @else
+                <nav class="d-flex align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Customer navigation">
+                    <button
+                        type="button"
+                        class="btn gopit-icon-btn"
+                        data-bs-toggle="modal"
+                        data-bs-target="#serviceHistoryModal"
+                        aria-label="Service history"
+                        title="Service history"
+                    >
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    </button>
+                    
+                    <button
+                        type="button"
+                        class="btn gopit-cta-btn"
+                        data-bs-toggle="modal"
+                        data-bs-target="#bookServiceModal"
+                    >
+                        Book Now
+                    </button>
+                </nav>
+            @endif
         </div>
     </div>
 </header>

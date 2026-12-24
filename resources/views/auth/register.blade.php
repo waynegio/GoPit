@@ -116,13 +116,43 @@
         .gopit-input {
             display: block;
             width: 100%;
+            height: 54px;
+            min-height: 54px;
             font-size: 1rem;
+            line-height: 1.5;
             color: var(--gopit-ink);
             background: var(--gopit-surface);
             border: 1px solid var(--gopit-border);
             padding: 0.85rem 1rem;
             border-radius: 0.6rem;
             box-sizing: border-box;
+        }
+
+        .gopit-input:autofill,
+        .gopit-input:-webkit-autofill,
+        .gopit-input:-webkit-autofill:hover,
+        .gopit-input:-webkit-autofill:focus {
+            height: 54px;
+            min-height: 54px;
+            font-size: 1rem !important;
+            line-height: 1.5 !important;
+            -webkit-text-fill-color: var(--gopit-ink);
+            box-shadow: 0 0 0 1000px var(--gopit-surface) inset;
+            transition: background-color 9999s ease-out 0s;
+        }
+
+        .gopit-input:-webkit-autofill:focus {
+            box-shadow: 0 0 0 1000px #ffffff inset, 0 0 0 3px rgba(225, 29, 42, 0.18);
+        }
+
+        .gopit-pass .gopit-input:-webkit-autofill,
+        .gopit-pass .gopit-input:-webkit-autofill:hover,
+        .gopit-pass .gopit-input:-webkit-autofill:focus {
+            box-shadow: 0 0 0 1000px var(--gopit-surface) inset;
+        }
+
+        .gopit-pass:focus-within .gopit-input:-webkit-autofill {
+            box-shadow: 0 0 0 1000px #ffffff inset;
         }
 
         .gopit-input::placeholder {
@@ -291,7 +321,7 @@
                         </div>
                     @endif
 
-                    <form action="{{ route('register.post') }}" method="POST" id="registerForm">
+                    <form action="{{ route('register.post') }}" method="POST" id="registerForm" autocomplete="off">
                         @csrf
                         <div class="gopit-field">
                             <label for="name" class="form-label gopit-label">Full name</label>
@@ -322,7 +352,9 @@
                                 class="gopit-input @error('email') is-invalid @enderror"
                                 placeholder="you@example.com"
                                 maxlength="255"
-                                autocomplete="email"
+                                autocomplete="off"
+                                data-clear-autofill
+                                @unless(old('email')) readonly @endunless
                                 @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
                                 required
                             >
@@ -364,6 +396,8 @@
                                     placeholder="At least 8 characters"
                                     minlength="8"
                                     autocomplete="new-password"
+                                    data-clear-autofill
+                                    readonly
                                     aria-describedby="password-help @error('password') password-error @enderror"
                                     @error('password') aria-invalid="true" @enderror
                                     required
@@ -389,6 +423,8 @@
                                     placeholder="Re-enter your password"
                                     minlength="8"
                                     autocomplete="new-password"
+                                    data-clear-autofill
+                                    readonly
                                     required
                                 >
                                 <button type="button" class="gopit-pass-toggle" data-toggle-password="password_confirmation" aria-label="Show password confirmation" aria-pressed="false">
@@ -408,6 +444,12 @@
         </div>
     </div>
     <script>
+        document.querySelectorAll('[data-clear-autofill]').forEach((input) => {
+            const unlock = () => input.removeAttribute('readonly');
+            input.addEventListener('focus', unlock, { once: true });
+            input.addEventListener('pointerdown', unlock, { once: true });
+        });
+
         document.querySelectorAll('[data-toggle-password]').forEach((button) => {
             button.addEventListener('click', () => {
                 const input = document.getElementById(button.dataset.togglePassword);
