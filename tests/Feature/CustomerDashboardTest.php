@@ -99,4 +99,73 @@ class CustomerDashboardTest extends TestCase
         $response->assertSee('Oil change and CVT cleaning');
         $response->assertSee('8.500 km');
     }
+
+    public function test_mechanic_cannot_access_customer_dashboard_or_customer_actions(): void
+    {
+        $mechanic = User::create([
+            'name' => 'Mechanic Admin',
+            'email' => 'mechanic@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+
+        $this->actingAs($mechanic)->get(route('customer.dashboard'))->assertStatus(403);
+        $this->actingAs($mechanic)->post(route('customer.motorcycles.store'), [
+            'plate_number' => 'B 1111 AAA',
+            'brand' => 'Honda',
+            'model' => 'Beat',
+        ])->assertStatus(403);
+    }
+
+    public function test_customer_can_open_chat_and_send_message_to_assigned_mechanic(): void
+    {
+        $mechanic = User::create([
+            'name' => 'Mechanic Budi',
+            'email' => 'mech@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+
+        $customer = User::create([
+            'name' => 'Dewi Lestari',
+            'email' => 'dewi@example.com',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+
+        $motorcycle = Motorcycle::create([
+            'user_id' => $customer->id,
+            'plate_number' => 'B 5555 KJL',
+            'brand' => 'Yamaha',
+            'model' => 'Aerox',
+        ]);
+
+        Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'mechanic_id' => $mechanic->id,
+            'booking_date' => now()->toDateString(),
+            'queue_number' => 1,
+            'status' => 'in_progress',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('customer.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Open Chat with Mechanic')
+            ->assertSee('Chat with Mechanic Budi');
+
+        $this->actingAs($customer)
+            ->post(route('customer.messages.store'), [
+                'mechanic_id' => $mechanic->id,
+                'motorcycle_id' => $motorcycle->id,
+                'body' => 'Please replace the rear tire as well.',
+            ])
+            ->assertRedirect(route('customer.dashboard', ['motorcycle' => $motorcycle->id]))
+            ->assertSessionHas('openChatModal', true);
+
+        $this->assertDatabaseHas('messages', [
+            'sender_id' => $customer->id,
+            'body' => 'Please replace the rear tire as well.',
+        ]);
+    }
 }

@@ -13,8 +13,15 @@ use Illuminate\View\View;
 
 class CustomerDashboardController extends Controller
 {
+    private function ensureCustomer(Request $request): void
+    {
+        abort_unless($request->user()?->isCustomer(), 403);
+    }
+
     public function index(Request $request): View
     {
+        $this->ensureCustomer($request);
+
         $customer = $request->user();
 
         $motorcycles = $customer->motorcycles()
@@ -72,6 +79,8 @@ class CustomerDashboardController extends Controller
 
     public function storeMotorcycle(Request $request): RedirectResponse
     {
+        $this->ensureCustomer($request);
+
         $data = $request->validateWithBag('addMotorcycle', [
             'plate_number' => ['required', 'string', 'max:20', 'unique:motorcycles,plate_number'],
             'brand' => ['required', 'string', 'max:100'],
@@ -94,6 +103,8 @@ class CustomerDashboardController extends Controller
 
     public function storeBooking(Request $request): RedirectResponse
     {
+        $this->ensureCustomer($request);
+
         $customer = $request->user();
 
         $data = $request->validateWithBag('bookService', [
@@ -122,6 +133,8 @@ class CustomerDashboardController extends Controller
 
     public function storeMessage(Request $request): RedirectResponse
     {
+        $this->ensureCustomer($request);
+
         $customer = $request->user();
 
         $data = $request->validateWithBag('chatMessage', [
