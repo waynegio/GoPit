@@ -226,7 +226,7 @@
                     </form>
 
                     <p class="text-center text-secondary mt-4 mb-0">
-                        New to GoPit? <a href="#" class="gopit-link">Create an account</a>
+                        New to GoPit? <a href="{{ route('register') }}" class="gopit-link">Create an account</a>
                     </p>
                 </div>
             </main>
