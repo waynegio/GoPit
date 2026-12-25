@@ -12,6 +12,10 @@
         height: 100%;
     }
 
+    .gopit-motorcycle-panel {
+        height: auto;
+    }
+
     .gopit-panel__heading {
         font-size: 1.1rem;
         font-weight: 700;
@@ -252,39 +256,91 @@
         color: var(--gopit-ink);
     }
 
-    .gopit-chat-preview {
-        background-color: var(--gopit-surface);
+    .gopit-message-section {
+        border-top: 1px solid var(--gopit-border);
+        margin-top: auto;
+        padding-top: 1rem;
+    }
+
+    .gopit-message-section__heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .gopit-message-section__title {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--gopit-ink);
+    }
+
+    .gopit-message-section__mechanic {
+        color: var(--gopit-muted);
+        font-size: 0.78rem;
+    }
+
+    .gopit-message-list {
+        max-height: 220px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .gopit-message {
+        width: fit-content;
+        max-width: 88%;
         border: 1px solid var(--gopit-border);
         border-radius: 0.6rem;
-        padding: 0.85rem 1rem;
+        background-color: #ffffff;
+        padding: 0.65rem 0.75rem;
+        align-self: flex-start;
+    }
+
+    .gopit-message--mine {
+        background-color: #fdecee;
+        border-color: #f6c7cc;
+        align-self: flex-end;
+    }
+
+    .gopit-message__meta {
         display: flex;
-        gap: 0.75rem;
-        align-items: flex-start;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.15rem;
     }
 
-    .gopit-avatar {
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        background-color: var(--gopit-ink);
-        color: #ffffff;
-        font-size: 0.85rem;
+    .gopit-message__sender {
+        font-size: 0.76rem;
         font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+        color: var(--gopit-ink);
     }
 
-    .gopit-chat-preview__role {
-        font-size: 0.72rem;
-        font-weight: 600;
+    .gopit-message__time {
+        flex-shrink: 0;
+        font-size: 0.68rem;
         color: var(--gopit-muted);
     }
 
-    .gopit-chat-preview__text {
-        font-size: 0.9rem;
+    .gopit-message__body {
+        font-size: 0.88rem;
+        line-height: 1.45;
         color: var(--gopit-ink);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .gopit-message-empty {
+        background-color: var(--gopit-surface);
+        border: 1px dashed var(--gopit-border);
+        border-radius: 0.6rem;
+        padding: 0.75rem;
+        color: var(--gopit-muted);
+        font-size: 0.82rem;
     }
 
     .gopit-history-table {
@@ -413,14 +469,13 @@
     @else
         @php
             $latestCompleted = $selectedMotorcycle->latestCompletedBooking;
-            $latestMessage = $activeConversation?->messages?->last();
             $stepOrder = ['pending' => 0, 'confirmed' => 1, 'in_progress' => 2, 'completed' => 3];
             $currentStep = $activeBooking ? ($stepOrder[$activeBooking->status] ?? 0) : -1;
         @endphp
 
-        <div class="row g-4 mb-4">
+        <div class="row g-4 mb-4 align-items-start">
             <div class="col-12 col-lg-7">
-                <section class="gopit-panel" aria-labelledby="my-motorcycle-heading">
+                <section class="gopit-panel gopit-motorcycle-panel" aria-labelledby="my-motorcycle-heading">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div class="d-flex align-items-center gap-2">
                             <h1 class="gopit-panel__heading mb-0" id="my-motorcycle-heading">My Motorcycle</h1>
@@ -538,43 +593,103 @@
                             @endforeach
                         </ol>
 
-                        <div class="gopit-slot d-flex align-items-center gap-2 mb-3">
+                        <div class="gopit-slot d-flex align-items-center gap-2 mb-2">
                             <i class="bi bi-calendar3" aria-hidden="true"></i>
-                            <span>Service Date: <strong>{{ $activeBooking->booking_date?->format('d M Y') }}</strong></span>
+                            <span>
+                                Service Date:
+                                <strong>
+                                    {{ $activeBooking->booking_date?->format('d M Y') }}
+                                    @if ($activeBooking->booking_time)
+                                        at {{ substr($activeBooking->booking_time, 0, 5) }}
+                                    @endif
+                                </strong>
+                            </span>
                         </div>
 
-                        @if ($latestMessage)
-                            <div class="gopit-chat-preview mb-3">
-                                <span class="gopit-avatar" aria-hidden="true">{{ strtoupper(substr($latestMessage->sender?->name ?? 'M', 0, 1)) }}</span>
-                                <div>
-                                    <div class="gopit-chat-preview__role">{{ $latestMessage->sender?->name ?? 'Mechanic' }}</div>
-                                    <p class="gopit-chat-preview__text mb-0">{{ $latestMessage->body }}</p>
-                                </div>
-                            </div>
-                        @elseif ($activeBooking->complaint)
-                            <div class="gopit-chat-preview mb-3">
-                                <span class="gopit-avatar" aria-hidden="true">N</span>
-                                <div>
-                                    <div class="gopit-chat-preview__role">Your Service Note</div>
-                                    <p class="gopit-chat-preview__text mb-0">{{ $activeBooking->complaint }}</p>
-                                </div>
-                            </div>
-                        @endif
-
-                        @if ($activeBooking->mechanic_id)
-                            <button
-                                type="button"
-                                class="btn gopit-outline-btn w-100 mt-auto"
-                                data-bs-toggle="modal"
-                                data-bs-target="#customerChatModal"
-                            >
-                                <i class="bi bi-chat-dots me-1" aria-hidden="true"></i> Open Chat with Mechanic
-                            </button>
-                        @else
-                            <p class="small gopit-text-muted mt-auto mb-0">
-                                Chat opens once a mechanic is assigned to your booking.
+                        @if ($activeBooking->complaint)
+                            <p class="small gopit-text-muted mb-3">
+                                <strong class="gopit-text-ink">Complaint:</strong> {{ $activeBooking->complaint }}
                             </p>
                         @endif
+
+                        <section class="gopit-message-section" aria-labelledby="mechanic-message-heading">
+                            <div class="gopit-message-section__heading">
+                                <h3 class="gopit-message-section__title mb-0" id="mechanic-message-heading">Messages</h3>
+                                @if ($activeBooking->mechanic)
+                                    <span class="gopit-message-section__mechanic">
+                                        with {{ $activeBooking->mechanic->name }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            <div
+                                class="gopit-message-list"
+                                id="customer-message-list"
+                                role="log"
+                                aria-live="polite"
+                                aria-label="Messages with mechanic"
+                                data-message-class="gopit-message"
+                                data-own-class="gopit-message--mine"
+                                data-meta-class="gopit-message__meta"
+                                data-sender-class="gopit-message__sender"
+                                data-time-class="gopit-message__time"
+                                data-body-class="gopit-message__body"
+                                data-current-user-id="{{ $customer->id }}"
+                                data-after-id="{{ $activeConversation?->messages?->last()?->id ?? 0 }}"
+                                @if ($activeBooking->mechanic_id)
+                                    data-chat-poll-url="{{ route('customer.messages.poll', $selectedMotorcycle) }}"
+                                    data-chat-status-id="customer-chat-poll-status"
+                                @endif
+                            >
+                                @if ($activeConversation && $activeConversation->messages->isNotEmpty())
+                                    @foreach ($activeConversation->messages as $message)
+                                        <article class="gopit-message {{ $message->sender_id === $customer->id ? 'gopit-message--mine' : '' }}">
+                                            <div class="gopit-message__meta">
+                                                <span class="gopit-message__sender">
+                                                    {{ $message->sender_id === $customer->id ? 'You' : ($message->sender?->name ?? 'Mechanic') }}
+                                                </span>
+                                                @if ($message->created_at)
+                                                    <time class="gopit-message__time" datetime="{{ $message->created_at->timezone('Asia/Jakarta')->toIso8601String() }}">
+                                                        {{ $message->created_at->timezone('Asia/Jakarta')->format('d M, H:i') }} WIB
+                                                    </time>
+                                                @endif
+                                            </div>
+                                            <div class="gopit-message__body">{{ $message->body }}</div>
+                                        </article>
+                                    @endforeach
+                                @else
+                                    <div class="gopit-message-empty mb-3" data-chat-empty>
+                                    {{ $activeBooking->mechanic ? 'No messages yet. Send the mechanic a message about this service.' : 'A mechanic has not been assigned yet. Messaging will be available after assignment.' }}
+                                    </div>
+                                @endif
+                            </div>
+
+                            @if ($activeBooking->mechanic_id)
+                                <form action="{{ route('customer.messages.store') }}" method="POST" data-loading-form>
+                                    @csrf
+                                    <input type="hidden" name="mechanic_id" value="{{ $activeBooking->mechanic_id }}">
+                                    <input type="hidden" name="motorcycle_id" value="{{ $selectedMotorcycle->id }}">
+
+                                    <label for="customer_chat_body" class="form-label gopit-label small">Message mechanic</label>
+                                    <textarea
+                                        id="customer_chat_body"
+                                        name="body"
+                                        class="form-control gopit-input mb-2 @if($errors->chatMessage->has('body')) is-invalid @endif"
+                                        rows="2"
+                                        maxlength="1000"
+                                        placeholder="Ask about this service..."
+                                        required
+                                    >{{ old('body') }}</textarea>
+                                    @if ($errors->chatMessage->has('body'))
+                                        <div class="invalid-feedback d-block mb-2">{{ $errors->chatMessage->first('body') }}</div>
+                                    @endif
+
+                                    <button type="submit" class="btn gopit-cta-btn w-100" data-loading-label="Sending...">
+                                        Send Message
+                                    </button>
+                                </form>
+                            @endif
+                        </section>
                     @else
                         <div class="gopit-empty-box my-auto">
                             <p class="fw-semibold gopit-text-ink mb-1">No active service</p>
@@ -605,14 +720,12 @@
                 </div>
 
                 @if ($bookings->isNotEmpty())
-                    <button
-                        type="button"
-                        class="btn gopit-outline-btn btn-sm"
-                        data-bs-toggle="modal"
-                        data-bs-target="#serviceHistoryModal"
+                    <a
+                        href="{{ route('customer.history', ['motorcycle' => $selectedMotorcycle->id]) }}"
+                        class="btn gopit-outline-btn"
                     >
                         View All History
-                    </button>
+                    </a>
                 @endif
             </div>
 
@@ -634,6 +747,7 @@
                                 <th scope="col">Odometer</th>
                                 <th scope="col">Parts Total</th>
                                 <th scope="col">Status</th>
+                                <th scope="col" class="text-end">Details</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -648,6 +762,11 @@
                                     <td>{{ $booking->odometer !== null ? number_format($booking->odometer, 0, ',', '.') . ' km' : '-' }}</td>
                                     <td>Rp {{ number_format($partsTotal, 0, ',', '.') }}</td>
                                     <td><span class="gopit-chip gopit-chip--done">Completed</span></td>
+                                    <td class="text-end">
+                                        <a href="{{ route('customer.history', ['motorcycle' => $selectedMotorcycle->id]) }}#booking-{{ $booking->id }}" class="btn gopit-outline-btn">
+                                            Details
+                                        </a>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

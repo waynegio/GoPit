@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\Sparepart;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class AdminDashboardController extends Controller
+{
+    private function ensureAdmin(Request $request): void
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+    }
+
+    public function index(Request $request): View
+    {
+        $this->ensureAdmin($request);
+
+        $mechanics = User::where('role', 'mechanic')
+            ->withCount('assignedBookings')
+            ->orderBy('name')
+            ->get();
+
+        $spareparts = Sparepart::withCount('bookingSpareparts')
+            ->orderBy('name')
+            ->get();
+
+        $customerCount = User::where('role', 'customer')->count();
+        $bookingCount = Booking::count();
+
+        return view('admin.dashboard', [
+            'admin' => $request->user(),
+            'mechanics' => $mechanics,
+            'spareparts' => $spareparts,
+            'customerCount' => $customerCount,
+            'bookingCount' => $bookingCount,
+            'today' => now(),
+        ]);
+    }
+
+    public function storeMechanic(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        $data = $request->validateWithBag('storeMechanic', [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $mechanic = User::create([
+            'name' => trim($data['name']),
+            'email' => trim($data['email']),
+            'phone' => isset($data['phone']) && trim($data['phone']) !== ''
+                ? trim($data['phone'])
+                : null,
+            'password' => $data['password'],
+            'role' => 'mechanic',
+        ]);
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('status', 'Mechanic account "' . $mechanic->name . '" created.');
+    }
+
+    public function updateMechanic(Request $request, User $mechanic): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+        abort_unless($mechanic->isMechanic(), 404);
+
+        $data = $request->validateWithBag('updateMechanic', [
+            'edit_mechanic_id' => ['nullable', 'integer'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($mechanic->id),
+            ],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $payload = [
+            'name' => trim($data['name']),
+            'email' => trim($data['email']),
+            'phone' => isset($data['phone']) && trim($data['phone']) !== ''
+                ? trim($data['phone'])
+                : null,
+        ];
+
+        if (!empty($data['password'])) {
+            $payload['password'] = $data['password'];
+        }
+
+        $mechanic->update($payload);
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('status', 'Mechanic account "' . $mechanic->name . '" updated.');
+    }
+
+    public function destroyMechanic(Request $request, User $mechanic): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+        abort_unless($mechanic->isMechanic(), 404);
+
+        $name = $mechanic->name;
+        $mechanic->delete();
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('status', 'Mechanic account "' . $name . '" deleted.');
+    }
+
+    public function storeSparepart(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        $data = $request->validateWithBag('storeSparepart', [
+            'name' => ['required', 'string', 'max:255'],
+            'price' => ['required', 'integer', 'min:0'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $sparepart = Sparepart::create([
+            'name' => trim($data['name']),
+            'price' => (int) $data['price'],
+            'description' => isset($data['description']) && trim($data['description']) !== ''
+                ? trim($data['description'])
+                : null,
+        ]);
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('status', 'Sparepart "' . $sparepart->name . '" added to catalog.');
+    }
+
+    public function updateSparepart(Request $request, Sparepart $sparepart): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        $data = $request->validateWithBag('updateSparepart', [
+            'edit_sparepart_id' => ['nullable', 'integer'],
+            'name' => ['required', 'string', 'max:255'],
+            'price' => ['required', 'integer', 'min:0'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $sparepart->update([
+            'name' => trim($data['name']),
+            'price' => (int) $data['price'],
+            'description' => isset($data['description']) && trim($data['description']) !== ''
+                ? trim($data['description'])
+                : null,
+        ]);
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('status', 'Sparepart "' . $sparepart->name . '" updated.');
+    }
+
+    public function destroySparepart(Request $request, Sparepart $sparepart): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        if ($sparepart->bookingSpareparts()->exists()) {
+            return redirect()
+                ->route('admin.dashboard')
+                ->withErrors([
+                    'deleteSparepart' => 'This sparepart is attached to a booking and cannot be deleted.',
+                ]);
+        }
+
+        $name = $sparepart->name;
+        $sparepart->delete();
+
+        return redirect()
+            ->route('admin.dashboard')
+            ->with('status', 'Sparepart "' . $name . '" deleted.');
+    }
+}

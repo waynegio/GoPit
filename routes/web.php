@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerDashboardController;
 use App\Http\Controllers\MechanicDashboardController;
@@ -8,6 +9,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     $user = auth()->user();
     if ($user) {
+        if ($user->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
         return redirect()->route($user->isMechanic() ? 'mechanic.dashboard' : 'customer.dashboard');
     }
 
@@ -29,12 +34,16 @@ Route::post('/logout', [AuthController::class, 'logout'])
 Route::middleware('auth')->group(function () {
     Route::get('/customer/dashboard', [CustomerDashboardController::class, 'index'])
         ->name('customer.dashboard');
+    Route::get('/customer/history', [CustomerDashboardController::class, 'history'])
+        ->name('customer.history');
     Route::post('/customer/motorcycles', [CustomerDashboardController::class, 'storeMotorcycle'])
         ->name('customer.motorcycles.store');
     Route::post('/customer/bookings', [CustomerDashboardController::class, 'storeBooking'])
         ->name('customer.bookings.store');
     Route::post('/customer/messages', [CustomerDashboardController::class, 'storeMessage'])
         ->name('customer.messages.store');
+    Route::get('/customer/motorcycles/{motorcycle}/messages', [CustomerDashboardController::class, 'pollMessages'])
+        ->name('customer.messages.poll');
 
     Route::get('/mechanic/dashboard', [MechanicDashboardController::class, 'index'])
         ->name('mechanic.dashboard');
@@ -44,8 +53,23 @@ Route::middleware('auth')->group(function () {
         ->name('mechanic.bookings.spareparts.store');
     Route::delete('/mechanic/bookings/{booking}/spareparts/{bookingSparepart}', [MechanicDashboardController::class, 'removeBookingSparepart'])
         ->name('mechanic.bookings.spareparts.destroy');
-    Route::post('/mechanic/spareparts', [MechanicDashboardController::class, 'storeSparepart'])
-        ->name('mechanic.spareparts.store');
     Route::post('/mechanic/messages', [MechanicDashboardController::class, 'storeMessage'])
         ->name('mechanic.messages.store');
+    Route::get('/mechanic/bookings/{booking}/messages', [MechanicDashboardController::class, 'pollMessages'])
+        ->name('mechanic.messages.poll');
+
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
+        ->name('admin.dashboard');
+    Route::post('/admin/mechanics', [AdminDashboardController::class, 'storeMechanic'])
+        ->name('admin.mechanics.store');
+    Route::patch('/admin/mechanics/{mechanic}', [AdminDashboardController::class, 'updateMechanic'])
+        ->name('admin.mechanics.update');
+    Route::delete('/admin/mechanics/{mechanic}', [AdminDashboardController::class, 'destroyMechanic'])
+        ->name('admin.mechanics.destroy');
+    Route::post('/admin/spareparts', [AdminDashboardController::class, 'storeSparepart'])
+        ->name('admin.spareparts.store');
+    Route::patch('/admin/spareparts/{sparepart}', [AdminDashboardController::class, 'updateSparepart'])
+        ->name('admin.spareparts.update');
+    Route::delete('/admin/spareparts/{sparepart}', [AdminDashboardController::class, 'destroySparepart'])
+        ->name('admin.spareparts.destroy');
 });

@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Booking;
+use App\Models\BookingSparepart;
 use App\Models\Motorcycle;
+use App\Models\Sparepart;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -14,6 +16,16 @@ class CustomerDashboardSeeder extends Seeder
      */
     public function run(): void
     {
+        User::firstOrCreate(
+            ['email' => 'admin@gopit.com'],
+            [
+                'name' => 'GoPit Admin',
+                'phone' => '081200001111',
+                'password' => 'password',
+                'role' => 'admin',
+            ]
+        );
+
         $mechanic = User::firstOrCreate(
             ['email' => 'mechanic@gopit.com'],
             [
@@ -22,6 +34,27 @@ class CustomerDashboardSeeder extends Seeder
                 'password' => 'password',
                 'role' => 'mechanic',
             ]
+        );
+
+        $engineOil = Sparepart::firstOrCreate(
+            ['name' => 'MPX2 Engine Oil 0.8L'],
+            ['description' => 'Synthetic oil for automatic motorcycles', 'price' => 55000]
+        );
+        $gearOil = Sparepart::firstOrCreate(
+            ['name' => 'Gear Oil 120ml'],
+            ['description' => 'Transmission gear lubricant', 'price' => 18000]
+        );
+        $brakePad = Sparepart::firstOrCreate(
+            ['name' => 'Front Brake Pad Set'],
+            ['description' => 'Original front disc brake pad', 'price' => 65000]
+        );
+        $sparkPlug = Sparepart::firstOrCreate(
+            ['name' => 'NGK Spark Plug'],
+            ['description' => 'Standard replacement spark plug', 'price' => 28000]
+        );
+        $coolant = Sparepart::firstOrCreate(
+            ['name' => 'Radiator Coolant 500ml'],
+            ['description' => 'Ready-to-use engine coolant', 'price' => 25000]
         );
 
         $primaryCustomer = User::firstOrCreate(
@@ -53,6 +86,7 @@ class CustomerDashboardSeeder extends Seeder
                 'bookings' => [
                     [
                         'booking_date' => '2026-08-15',
+                        'booking_time' => '09:00',
                         'queue_number' => 1,
                         'complaint' => 'Routine oil change and CVT check',
                         'status' => 'completed',
@@ -61,9 +95,13 @@ class CustomerDashboardSeeder extends Seeder
                         'next_service_date' => '2026-10-15',
                         'next_service_km' => 10500,
                         'completed_at' => '2026-08-15 11:00:00',
+                        'spareparts' => [
+                            ['sparepart' => $engineOil, 'quantity' => 1],
+                        ],
                     ],
                     [
                         'booking_date' => '2026-11-10',
+                        'booking_time' => '10:00',
                         'queue_number' => 2,
                         'complaint' => 'Periodic service and brake pad inspection',
                         'status' => 'completed',
@@ -72,9 +110,15 @@ class CustomerDashboardSeeder extends Seeder
                         'next_service_date' => '2027-02-10',
                         'next_service_km' => 14500,
                         'completed_at' => '2026-11-10 14:30:00',
+                        'spareparts' => [
+                            ['sparepart' => $engineOil, 'quantity' => 1],
+                            ['sparepart' => $gearOil, 'quantity' => 1],
+                            ['sparepart' => $brakePad, 'quantity' => 1],
+                        ],
                     ],
                     [
                         'booking_date' => '2026-12-20',
+                        'booking_time' => '14:00',
                         'queue_number' => 3,
                         'complaint' => 'Throttle body check',
                         'status' => 'confirmed',
@@ -94,6 +138,7 @@ class CustomerDashboardSeeder extends Seeder
                 'bookings' => [
                     [
                         'booking_date' => '2026-10-05',
+                        'booking_time' => '08:00',
                         'queue_number' => 1,
                         'complaint' => 'Full tune-up and coolant flush',
                         'status' => 'completed',
@@ -102,6 +147,10 @@ class CustomerDashboardSeeder extends Seeder
                         'next_service_date' => '2027-01-05',
                         'next_service_km' => 23500,
                         'completed_at' => '2026-10-05 11:15:00',
+                        'spareparts' => [
+                            ['sparepart' => $sparkPlug, 'quantity' => 1],
+                            ['sparepart' => $coolant, 'quantity' => 1],
+                        ],
                     ],
                 ],
             ],
@@ -113,6 +162,7 @@ class CustomerDashboardSeeder extends Seeder
                 'bookings' => [
                     [
                         'booking_date' => '2026-12-18',
+                        'booking_time' => '13:00',
                         'queue_number' => 4,
                         'complaint' => 'First 1,000 km check-up',
                         'status' => 'pending',
@@ -135,6 +185,7 @@ class CustomerDashboardSeeder extends Seeder
                 'bookings' => [
                     [
                         'booking_date' => '2026-11-22',
+                        'booking_time' => '11:00',
                         'queue_number' => 1,
                         'complaint' => 'Oil change and tire pressure check',
                         'status' => 'completed',
@@ -143,6 +194,9 @@ class CustomerDashboardSeeder extends Seeder
                         'next_service_date' => '2027-02-22',
                         'next_service_km' => 17800,
                         'completed_at' => '2026-11-22 10:20:00',
+                        'spareparts' => [
+                            ['sparepart' => $engineOil, 'quantity' => 1],
+                        ],
                     ],
                 ],
             ],
@@ -166,10 +220,11 @@ class CustomerDashboardSeeder extends Seeder
             );
 
             foreach ($vehicleData['bookings'] as $bookingData) {
-                Booking::updateOrCreate(
+                $booking = Booking::updateOrCreate(
                     [
                         'motorcycle_id' => $motorcycle->id,
                         'booking_date' => $bookingData['booking_date'],
+                        'booking_time' => $bookingData['booking_time'] ?? null,
                         'queue_number' => $bookingData['queue_number'],
                     ],
                     [
@@ -183,6 +238,19 @@ class CustomerDashboardSeeder extends Seeder
                         'completed_at' => $bookingData['completed_at'],
                     ]
                 );
+
+                foreach ($bookingData['spareparts'] ?? [] as $partItem) {
+                    BookingSparepart::updateOrCreate(
+                        [
+                            'booking_id' => $booking->id,
+                            'sparepart_id' => $partItem['sparepart']->id,
+                        ],
+                        [
+                            'quantity' => $partItem['quantity'],
+                            'price' => $partItem['sparepart']->price,
+                        ]
+                    );
+                }
             }
         }
     }

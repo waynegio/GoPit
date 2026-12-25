@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\Conversation;
+use App\Models\Message;
 use App\Models\Motorcycle;
 use App\Models\Sparepart;
 use App\Models\User;
@@ -42,6 +44,54 @@ class MechanicDashboardTest extends TestCase
         $response->assertSee('Workshop Queue');
         $response->assertSee('No bookings found');
         $response->assertSee('No spareparts in catalog');
+    }
+
+    public function test_mechanic_can_filter_bookings_by_service_date(): void
+    {
+        $mechanic = User::create([
+            'name' => 'Mechanic Date',
+            'email' => 'mechanic-date@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+
+        $customer = User::create([
+            'name' => 'Date Customer',
+            'email' => 'date-customer@example.com',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+
+        $motorcycle = Motorcycle::create([
+            'user_id' => $customer->id,
+            'plate_number' => 'B 2026 DAT',
+            'brand' => 'Honda',
+            'model' => 'Vario',
+            'year' => 2026,
+        ]);
+
+        Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'booking_date' => '2026-12-25',
+            'queue_number' => 1,
+            'complaint' => 'Visible on selected date',
+            'status' => 'pending',
+        ]);
+
+        Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'booking_date' => '2026-12-26',
+            'queue_number' => 2,
+            'complaint' => 'Not visible on selected date',
+            'status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($mechanic)->get(route('mechanic.dashboard', ['date' => '2026-12-25']));
+
+        $response->assertStatus(200);
+        $response->assertSee('Visible on selected date');
+        $response->assertDontSee('Not visible on selected date');
+        $response->assertSee('2026-12-25');
     }
 
     public function test_mechanic_can_update_booking_status_add_sparepart_and_message_customer(): void
@@ -129,5 +179,121 @@ class MechanicDashboardTest extends TestCase
             'sender_id' => $mechanic->id,
             'body' => 'Your bike is ready for pickup.',
         ]);
+    }
+
+    public function test_mechanic_can_view_spareparts_catalog_without_crud_actions(): void
+    {
+        $mechanic = User::create([
+            'name' => 'Catalog Mechanic',
+            'email' => 'catalog-mechanic@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+
+        $sparepart = Sparepart::create([
+            'name' => 'Oil Filter',
+            'description' => 'Standard filter',
+            'price' => 35000,
+        ]);
+
+        $response = $this->actingAs($mechanic)->get(route('mechanic.dashboard'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Spareparts Catalog');
+        $response->assertSee('Oil Filter');
+        $response->assertSee('Standard filter');
+        $response->assertSee('Rp 35.000');
+        $response->assertDontSee('addSparepartModal', false);
+        $response->assertDontSee('editSparepartModal', false);
+        $response->assertDontSee('Add Sparepart');
+        $response->assertDontSee('Edit');
+        $response->assertDontSee('Delete');
+
+        $this->actingAs($mechanic)
+            ->post('/mechanic/spareparts', [
+                'name' => 'Blocked Part',
+                'price' => 20000,
+            ])
+            ->assertNotFound();
+
+        $this->actingAs($mechanic)
+            ->patch('/mechanic/spareparts/' . $sparepart->id, [
+                'name' => 'Updated Name',
+                'price' => 45000,
+            ])
+            ->assertNotFound();
+
+        $this->actingAs($mechanic)
+            ->delete('/mechanic/spareparts/' . $sparepart->id)
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('spareparts', [
+            'id' => $sparepart->id,
+            'name' => 'Oil Filter',
+            'price' => 35000,
+        ]);
+    }
+
+    public function test_mechanic_poll_reads_new_messages_from_booking_conversation(): void
+    {
+        $assignedMechanic = User::create([
+            'name' => 'Assigned Mechanic',
+            'email' => 'assigned-poll@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+        $actingMechanic = User::create([
+            'name' => 'Cover Mechanic',
+            'email' => 'cover-poll@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+        $customer = User::create([
+            'name' => 'Chat Poll Customer',
+            'email' => 'chat-poll-customer@example.com',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+        $motorcycle = Motorcycle::create([
+            'user_id' => $customer->id,
+            'plate_number' => 'B 8277 POL',
+            'brand' => 'Honda',
+            'model' => 'PCX',
+            'year' => 2025,
+        ]);
+        $booking = Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'mechanic_id' => $assignedMechanic->id,
+            'booking_date' => now()->toDateString(),
+            'queue_number' => 1,
+            'status' => 'in_progress',
+        ]);
+        $conversation = Conversation::create([
+            'customer_id' => $customer->id,
+            'mechanic_id' => $assignedMechanic->id,
+        ]);
+        $previousMessage = Message::create([
+            'conversation_id' => $conversation->id,
+            'sender_id' => $customer->id,
+            'body' => 'Can I pick it up today?',
+        ]);
+
+        $this->actingAs($actingMechanic)
+            ->post(route('mechanic.messages.store'), [
+                'customer_id' => $customer->id,
+                'booking_id' => $booking->id,
+                'body' => 'Yes, it will be ready soon.',
+            ])
+            ->assertRedirect(route('mechanic.dashboard', ['booking' => $booking->id]));
+
+        $this->actingAs($assignedMechanic)
+            ->getJson(route('mechanic.messages.poll', [
+                'booking' => $booking->id,
+                'after_id' => $previousMessage->id,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('messages.0.body', 'Yes, it will be ready soon.')
+            ->assertJsonPath('messages.0.sender_name', 'Cover Mechanic')
+            ->assertJsonCount(1, 'messages');
     }
 }

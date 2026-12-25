@@ -13,6 +13,7 @@ class Booking extends Model
         'motorcycle_id',
         'mechanic_id',
         'booking_date',
+        'booking_time',
         'queue_number',
         'complaint',
         'status',
