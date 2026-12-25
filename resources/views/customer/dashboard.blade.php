@@ -378,27 +378,6 @@
         text-align: center;
     }
 
-    .gopit-chat-thread {
-        max-height: 320px;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 0.65rem;
-    }
-
-    .gopit-chat-bubble {
-        padding: 0.75rem 0.95rem;
-        border-radius: 0.7rem;
-        border: 1px solid var(--gopit-border);
-        background-color: var(--gopit-surface);
-        font-size: 0.9rem;
-    }
-
-    .gopit-chat-bubble--mine {
-        background-color: #ffffff;
-        border-color: #d4d6dc;
-    }
-
     @media (min-width: 768px) {
         .gopit-panel {
             padding: 1.75rem;
@@ -775,95 +754,5 @@
             @endif
         </section>
 
-        @if ($activeBooking && $activeBooking->mechanic_id)
-            <div class="modal fade" id="customerChatModal" tabindex="-1" aria-labelledby="customerChatModalLabel" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-                    <div class="modal-content gopit-modal-content">
-                        <div class="modal-header gopit-modal-header">
-                            <div>
-                                <h2 class="modal-title h5 fw-bold gopit-text-ink" id="customerChatModalLabel">
-                                    Chat with {{ $activeBooking->mechanic?->name ?? 'Mechanic' }}
-                                </h2>
-                                <div class="small gopit-text-muted">
-                                    {{ $selectedMotorcycle->brand }} {{ $selectedMotorcycle->model }} · Queue #{{ $activeBooking->queue_number }}
-                                </div>
-                            </div>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-
-                        <div class="modal-body">
-                            @if ($activeConversation && $activeConversation->messages->isNotEmpty())
-                                <div class="gopit-chat-thread" id="customerChatThread">
-                                    @foreach ($activeConversation->messages as $msg)
-                                        @php
-                                            $isMine = $msg->sender_id === $customer->id;
-                                        @endphp
-                                        <div class="gopit-chat-bubble {{ $isMine ? 'gopit-chat-bubble--mine' : '' }}">
-                                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                                                <span class="small fw-semibold gopit-text-ink">{{ $isMine ? 'You' : ($msg->sender?->name ?? 'Mechanic') }}</span>
-                                                <span class="small gopit-text-muted">{{ $msg->created_at?->format('d M, H:i') }}</span>
-                                            </div>
-                                            <p class="gopit-text-ink mb-0">{{ $msg->body }}</p>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @else
-                                <div class="gopit-empty-box">
-                                    <p class="fw-semibold gopit-text-ink mb-1">No messages yet</p>
-                                    <p class="small gopit-text-muted mb-0">Send a message to your mechanic below.</p>
-                                </div>
-                            @endif
-                        </div>
-
-                        <div class="modal-footer gopit-modal-footer d-block">
-                            <form action="{{ route('customer.messages.store') }}" method="POST" class="d-flex gap-2 align-items-start" data-loading-form>
-                                @csrf
-                                <input type="hidden" name="mechanic_id" value="{{ $activeBooking->mechanic_id }}">
-                                <input type="hidden" name="motorcycle_id" value="{{ $selectedMotorcycle->id }}">
-                                <div class="flex-grow-1">
-                                    <label for="customer_chat_body" class="visually-hidden">Message</label>
-                                    <input
-                                        type="text"
-                                        id="customer_chat_body"
-                                        name="body"
-                                        value="{{ old('body') }}"
-                                        placeholder="Write a message to your mechanic..."
-                                        class="form-control gopit-input @if($errors->chatMessage->has('body')) is-invalid @endif"
-                                        required
-                                    >
-                                    @if ($errors->chatMessage->has('body'))
-                                        <div class="invalid-feedback">{{ $errors->chatMessage->first('body') }}</div>
-                                    @endif
-                                </div>
-                                <button type="submit" class="btn gopit-cta-btn flex-shrink-0" data-loading-label="Sending...">
-                                    Send
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
     @endif
 @endsection
-
-@push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const chatModalEl = document.getElementById('customerChatModal');
-        const chatThread = document.getElementById('customerChatThread');
-
-        if (chatModalEl) {
-            chatModalEl.addEventListener('shown.bs.modal', () => {
-                if (chatThread) {
-                    chatThread.scrollTop = chatThread.scrollHeight;
-                }
-            });
-
-            @if (session('openChatModal') || $errors->chatMessage->any())
-                new bootstrap.Modal(chatModalEl).show();
-            @endif
-        }
-    });
-</script>
-@endpush

@@ -229,8 +229,7 @@ class CustomerDashboardController extends Controller
 
         return redirect()
             ->route('customer.dashboard', $params)
-            ->with('status', 'Message sent to mechanic.')
-            ->with('openChatModal', true);
+            ->with('status', 'Message sent to mechanic.');
     }
 
     public function pollMessages(Request $request, Motorcycle $motorcycle): JsonResponse

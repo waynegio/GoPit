@@ -787,7 +787,7 @@
                         }
                     }
 
-                    window.setTimeout(pollMessages, 4000);
+                    window.setTimeout(pollMessages, 2000);
                 };
 
                 pollMessages();
