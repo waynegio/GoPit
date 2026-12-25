@@ -132,12 +132,6 @@
         color: #166534;
     }
 
-    .gopit-chip--cancelled {
-        background-color: #fdecee;
-        border: 1px solid #f6c7cc;
-        color: var(--gopit-red-dark);
-    }
-
     .gopit-plate-tag {
         display: inline-flex;
         align-items: center;
@@ -320,7 +314,6 @@
             'confirmed' => 'Confirmed',
             'in_progress' => 'In Progress',
             'completed' => 'Completed',
-            'cancelled' => 'Cancelled',
         ] as $key => $label)
             <a
                 href="{{ route('mechanic.dashboard', array_filter(['status' => $key === 'all' ? null : $key, 'date' => $dateFilter ?: null])) }}"
@@ -352,7 +345,6 @@
                                 $chipClass = match ($booking->status) {
                                     'completed' => 'gopit-chip--done',
                                     'confirmed', 'in_progress' => 'gopit-chip--progress',
-                                    'cancelled' => 'gopit-chip--cancelled',
                                     default => 'gopit-chip--pending',
                                 };
                             @endphp
@@ -459,7 +451,7 @@
                                     class="form-select gopit-input @if($errors->updateBooking->has('status')) is-invalid @endif"
                                     required
                                 >
-                                    @foreach (['pending' => 'Pending', 'confirmed' => 'Confirmed', 'in_progress' => 'In Progress', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $value => $label)
+                                    @foreach (['pending' => 'Pending', 'confirmed' => 'Confirmed', 'in_progress' => 'In Progress', 'completed' => 'Completed'] as $value => $label)
                                         <option value="{{ $value }}" @selected(old('status', $selectedBooking->status) === $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>

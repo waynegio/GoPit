@@ -473,7 +473,7 @@
             $currentStep = $activeBooking ? ($stepOrder[$activeBooking->status] ?? 0) : -1;
         @endphp
 
-        <div class="row g-4 mb-4 align-items-start">
+        <div class="row g-4 mb-4 align-items-stretch">
             <div class="col-12 col-lg-7">
                 <section class="gopit-panel gopit-motorcycle-panel" aria-labelledby="my-motorcycle-heading">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

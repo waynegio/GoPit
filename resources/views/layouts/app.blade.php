@@ -283,6 +283,120 @@
             animation-duration: 1.4s;
         }
 
+        .gopit-book-section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--gopit-ink);
+            margin-bottom: 0.75rem;
+        }
+
+        .gopit-select-card {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            width: 100%;
+            min-height: 68px;
+            padding: 0.9rem 2.25rem 0.9rem 1rem;
+            border: 1.5px solid var(--gopit-border);
+            border-radius: 0.7rem;
+            background-color: #ffffff;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .gopit-select-card:hover {
+            border-color: #c5c8d0;
+            background-color: var(--gopit-surface);
+        }
+
+        .gopit-select-card__icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            color: #4a4d57;
+            flex-shrink: 0;
+        }
+
+        .gopit-select-card__check {
+            position: absolute;
+            top: 0.65rem;
+            right: 0.75rem;
+            font-size: 1.1rem;
+            color: var(--gopit-red);
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+
+        .gopit-select-card:has(input:checked) {
+            border-color: var(--gopit-red);
+            background-color: #fff5f6;
+        }
+
+        .gopit-select-card:has(input:checked) .gopit-select-card__icon {
+            color: var(--gopit-ink);
+        }
+
+        .gopit-select-card:has(input:checked) .gopit-select-card__check {
+            opacity: 1;
+        }
+
+        .gopit-select-card:has(input:focus-visible) {
+            outline: 2px solid var(--gopit-red);
+            outline-offset: 2px;
+        }
+
+        .gopit-date-input {
+            max-width: 240px;
+        }
+
+        .gopit-time-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+        }
+
+        @media (min-width: 576px) {
+            .gopit-time-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        .gopit-time-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0.25rem 0.5rem;
+            border: 1px solid var(--gopit-border);
+            border-radius: 0.55rem;
+            background-color: #ffffff;
+            color: var(--gopit-ink);
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .gopit-time-slot:hover {
+            border-color: #b8bcc7;
+            background-color: var(--gopit-surface);
+        }
+
+        .gopit-time-slot:has(input:checked) {
+            background-color: var(--gopit-red);
+            border-color: var(--gopit-red);
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .gopit-time-slot:has(input:focus-visible) {
+            outline: 2px solid var(--gopit-ink);
+            outline-offset: 2px;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *,
             *::before,
@@ -307,7 +421,7 @@
 
     @if ($isCustomerUser)
         <div class="modal fade" id="bookServiceModal" tabindex="-1" aria-labelledby="bookServiceModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
                 <div class="modal-content gopit-modal-content">
                     <div class="modal-header gopit-modal-header">
                         <h2 class="modal-title h5 fw-bold gopit-text-ink" id="bookServiceModalLabel">Book Service Slot</h2>
@@ -324,67 +438,94 @@
                             <button type="button" class="btn gopit-outline-btn" data-bs-dismiss="modal">Close</button>
                         </div>
                     @else
+                        @php
+                            $selectedBookingBikeId = (string) old('motorcycle_id', $navSelectedId ?? $navMotorcycles->first()?->id);
+                            $selectedBookingTime = (string) old('booking_time', '10:00');
+                        @endphp
                         <form action="{{ route('customer.bookings.store') }}" method="POST" data-loading-form>
                             @csrf
                             <div class="modal-body">
-                                <div class="mb-3">
-                                    <label for="booking_motorcycle_id" class="form-label gopit-label">Motorcycle</label>
-                                    <select
-                                        id="booking_motorcycle_id"
-                                        name="motorcycle_id"
-                                        class="form-select gopit-input @if($errors->bookService->has('motorcycle_id')) is-invalid @endif"
-                                        required
-                                    >
-                                        <option value="" disabled @selected(!old('motorcycle_id'))>Select a motorcycle</option>
+                                <fieldset class="mb-4 border-0 p-0">
+                                    <legend class="gopit-book-section-title">1. Select Motorcycle</legend>
+                                    <div class="row g-2">
                                         @foreach ($navMotorcycles as $bike)
-                                            <option value="{{ $bike->id }}" @selected((string) old('motorcycle_id') === (string) $bike->id)>
-                                                {{ $bike->plate_number }} ({{ $bike->brand }} {{ $bike->model }})
-                                            </option>
+                                            <div class="col-12 col-sm-6">
+                                                <label class="gopit-select-card">
+                                                    <input
+                                                        type="radio"
+                                                        name="motorcycle_id"
+                                                        value="{{ $bike->id }}"
+                                                        class="visually-hidden"
+                                                        @checked($selectedBookingBikeId === (string) $bike->id)
+                                                        required
+                                                    >
+                                                    <span class="gopit-select-card__icon" aria-hidden="true">
+                                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                            <path d="M19 13.5a3.5 3.5 0 1 0 3.5 3.5A3.5 3.5 0 0 0 19 13.5Zm0 5a1.5 1.5 0 1 1 1.5-1.5 1.5 1.5 0 0 1-1.5 1.5ZM5.5 13.5A3.5 3.5 0 1 0 9 17a3.5 3.5 0 0 0-3.5-3.5Zm0 5A1.5 1.5 0 1 1 7 17a1.5 1.5 0 0 1-1.5 1.5Z"/>
+                                                            <path d="M16.2 7.2a1 1 0 0 0-.9-.7H13a1 1 0 0 0 0 2h1.5l1 2.2c-.8.4-1.6.8-2.6.8H9.8l-.6-1.4A1.5 1.5 0 0 0 7.8 9.2H4.2a1 1 0 0 0-.9 1.4l.8 1.7a4.6 4.6 0 0 1 1.4-.3 4.5 4.5 0 0 1 4.4 3.5h4.2a4.5 4.5 0 0 1 4.4-3.5h.4l-2.7-4.8Z"/>
+                                                        </svg>
+                                                    </span>
+                                                    <span class="min-w-0">
+                                                        <span class="d-block fw-bold gopit-text-ink text-truncate">
+                                                            {{ $bike->brand }} {{ $bike->model }}
+                                                        </span>
+                                                        <span class="d-block small gopit-text-muted">
+                                                            {{ $bike->plate_number }}
+                                                            @if ($bike->latestCompletedBooking?->odometer !== null)
+                                                                &bull; {{ number_format($bike->latestCompletedBooking->odometer, 0, ',', '.') }} km
+                                                            @endif
+                                                        </span>
+                                                    </span>
+                                                    <i class="bi bi-check-circle-fill gopit-select-card__check" aria-hidden="true"></i>
+                                                </label>
+                                            </div>
                                         @endforeach
-                                    </select>
+                                    </div>
                                     @if ($errors->bookService->has('motorcycle_id'))
-                                        <div class="invalid-feedback">{{ $errors->bookService->first('motorcycle_id') }}</div>
+                                        <div class="text-danger small mt-2">{{ $errors->bookService->first('motorcycle_id') }}</div>
                                     @endif
-                                </div>
+                                </fieldset>
 
-                                <div class="mb-3">
-                                    <label for="booking_date" class="form-label gopit-label">Preferred Date</label>
-                                    <input
-                                        type="date"
-                                        id="booking_date"
-                                        name="booking_date"
-                                        min="{{ now()->toDateString() }}"
-                                        value="{{ old('booking_date', now()->toDateString()) }}"
-                                        class="form-control gopit-input @if($errors->bookService->has('booking_date')) is-invalid @endif"
-                                        required
-                                    >
-                                    @if ($errors->bookService->has('booking_date'))
-                                        <div class="invalid-feedback">{{ $errors->bookService->first('booking_date') }}</div>
-                                    @endif
-                                </div>
+                                <fieldset class="mb-4 border-0 p-0">
+                                    <legend class="gopit-book-section-title">2. Date &amp; Available Time Slots</legend>
+                                    <div class="mb-3">
+                                        <label for="booking_date" class="visually-hidden">Preferred Date</label>
+                                        <input
+                                            type="date"
+                                            id="booking_date"
+                                            name="booking_date"
+                                            min="{{ now()->toDateString() }}"
+                                            value="{{ old('booking_date', now()->toDateString()) }}"
+                                            class="form-control gopit-input gopit-date-input @if($errors->bookService->has('booking_date')) is-invalid @endif"
+                                            required
+                                        >
+                                        @if ($errors->bookService->has('booking_date'))
+                                            <div class="invalid-feedback">{{ $errors->bookService->first('booking_date') }}</div>
+                                        @endif
+                                    </div>
 
-                                <div class="mb-3">
-                                    <label for="booking_time" class="form-label gopit-label">Arrival Time</label>
-                                    <select
-                                        id="booking_time"
-                                        name="booking_time"
-                                        class="form-select gopit-input @if($errors->bookService->has('booking_time')) is-invalid @endif"
-                                        required
-                                    >
-                                        <option value="" disabled @selected(!old('booking_time'))>Select arrival time</option>
-                                        @foreach (['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'] as $time)
-                                            <option value="{{ $time }}" @selected(old('booking_time') === $time)>
-                                                {{ $time }}
-                                            </option>
+                                    <div class="gopit-time-grid" role="radiogroup" aria-label="Available time slots">
+                                        @foreach (['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'] as $time)
+                                            <label class="gopit-time-slot">
+                                                <input
+                                                    type="radio"
+                                                    name="booking_time"
+                                                    value="{{ $time }}"
+                                                    class="visually-hidden"
+                                                    @checked($selectedBookingTime === $time)
+                                                    required
+                                                >
+                                                <span>{{ $time }}</span>
+                                            </label>
                                         @endforeach
-                                    </select>
+                                    </div>
                                     @if ($errors->bookService->has('booking_time'))
-                                        <div class="invalid-feedback">{{ $errors->bookService->first('booking_time') }}</div>
+                                        <div class="text-danger small mt-2">{{ $errors->bookService->first('booking_time') }}</div>
                                     @endif
-                                </div>
+                                </fieldset>
 
                                 <div class="mb-0">
-                                    <label for="booking_complaint" class="form-label gopit-label">Service Notes / Complaint</label>
+                                    <label for="booking_complaint" class="form-label gopit-book-section-title">3. Service Notes / Complaint</label>
                                     <textarea
                                         id="booking_complaint"
                                         name="complaint"

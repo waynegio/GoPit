@@ -72,14 +72,16 @@ class AuthController extends Controller
 
     private function redirectByRole(User $user): RedirectResponse
     {
+        session()->forget('url.intended');
+
         if ($user->isAdmin()) {
-            return redirect()->intended(route('admin.dashboard'));
+            return redirect()->route('admin.dashboard');
         }
 
         if ($user->isMechanic()) {
-            return redirect()->intended(route('mechanic.dashboard'));
+            return redirect()->route('mechanic.dashboard');
         }
 
-        return redirect()->intended(route('customer.dashboard'));
+        return redirect()->route('customer.dashboard');
     }
 }

@@ -60,9 +60,6 @@
                     </a>
                 </nav>
             @elseif (Auth::user()?->isMechanic())
-                <nav class="d-flex align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Mechanic navigation">
-                    <span class="badge text-bg-dark px-2 py-2">Mechanic</span>
-                </nav>
             @else
                 <nav class="d-flex align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Customer navigation">
                     <a

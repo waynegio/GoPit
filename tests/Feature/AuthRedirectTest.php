@@ -56,4 +56,21 @@ class AuthRedirectTest extends TestCase
         $this->actingAs($admin)->get(route('login'))->assertRedirect(route('admin.dashboard'));
         $this->actingAs($admin)->get(route('register'))->assertRedirect(route('admin.dashboard'));
     }
+
+    public function test_login_ignores_stale_intended_url_for_other_role(): void
+    {
+        $customer = User::create([
+            'name' => 'Customer User',
+            'email' => 'customer2@example.com',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+
+        $this->get(route('mechanic.dashboard'))->assertRedirect(route('login'));
+
+        $this->post(route('login.post'), [
+            'email' => $customer->email,
+            'password' => 'secret123',
+        ])->assertRedirect(route('customer.dashboard'));
+    }
 }

@@ -116,12 +116,6 @@
         color: #166534;
     }
 
-    .gopit-chip--cancelled {
-        background-color: #fdecee;
-        border: 1px solid #f6c7cc;
-        color: var(--gopit-red-dark);
-    }
-
     .gopit-detail-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -308,7 +302,6 @@
                         'confirmed' => 'Confirmed',
                         'in_progress' => 'In Progress',
                         'completed' => 'Completed',
-                        'cancelled' => 'Cancelled',
                     ] as $key => $label)
                         <a
                             href="{{ route('customer.history', array_filter(['motorcycle' => $selectedMotorcycle?->id, 'status' => $key === 'all' ? null : $key])) }}"
@@ -354,7 +347,6 @@
                         $chipClass = match ($booking->status) {
                             'completed' => 'gopit-chip--done',
                             'confirmed', 'in_progress' => 'gopit-chip--progress',
-                            'cancelled' => 'gopit-chip--cancelled',
                             default => 'gopit-chip--pending',
                         };
                     @endphp

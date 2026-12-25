@@ -87,7 +87,7 @@ class CustomerDashboardController extends Controller
             ->orderBy('id')
             ->get();
 
-        $allowedStatuses = ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'];
+        $allowedStatuses = ['pending', 'confirmed', 'in_progress', 'completed'];
         $statusFilter = $request->string('status')->toString();
         if (!in_array($statusFilter, $allowedStatuses, true)) {
             $statusFilter = 'all';
@@ -123,7 +123,6 @@ class CustomerDashboardController extends Controller
             'confirmed' => $motorcycleScopedBookings->where('status', 'confirmed')->count(),
             'in_progress' => $motorcycleScopedBookings->where('status', 'in_progress')->count(),
             'completed' => $motorcycleScopedBookings->where('status', 'completed')->count(),
-            'cancelled' => $motorcycleScopedBookings->where('status', 'cancelled')->count(),
         ];
 
         $totalPartsCost = $bookings->sum(
@@ -180,7 +179,7 @@ class CustomerDashboardController extends Controller
                 Rule::exists('motorcycles', 'id')->where('user_id', $customer->id),
             ],
             'booking_date' => ['required', 'date', 'after_or_equal:today'],
-            'booking_time' => ['required', Rule::in(['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'])],
+            'booking_time' => ['required', Rule::in(['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'])],
             'complaint' => ['nullable', 'string', 'max:1000'],
         ]);
 

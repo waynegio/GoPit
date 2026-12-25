@@ -27,7 +27,7 @@ class MechanicDashboardController extends Controller
         $this->ensureMechanic($request);
 
         $mechanic = $request->user();
-        $allowedStatuses = ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'];
+        $allowedStatuses = ['pending', 'confirmed', 'in_progress', 'completed'];
         $statusFilter = $request->string('status')->toString();
         if (!in_array($statusFilter, $allowedStatuses, true)) {
             $statusFilter = 'all';
@@ -85,7 +85,6 @@ class MechanicDashboardController extends Controller
             'confirmed' => $datedBookings->where('status', 'confirmed')->count(),
             'in_progress' => $datedBookings->where('status', 'in_progress')->count(),
             'completed' => $datedBookings->where('status', 'completed')->count(),
-            'cancelled' => $datedBookings->where('status', 'cancelled')->count(),
         ];
 
         $completedTodayCount = $allBookings
@@ -112,7 +111,7 @@ class MechanicDashboardController extends Controller
         $this->ensureMechanic($request);
 
         $data = $request->validateWithBag('updateBooking', [
-            'status' => ['required', Rule::in(['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'])],
+            'status' => ['required', Rule::in(['pending', 'confirmed', 'in_progress', 'completed'])],
             'odometer' => ['nullable', 'integer', 'min:0', 'max:9999999'],
             'mechanic_notes' => ['nullable', 'string', 'max:2000'],
             'next_service_date' => ['nullable', 'date'],
