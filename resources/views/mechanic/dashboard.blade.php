@@ -89,6 +89,21 @@
         box-shadow: 0 0 0 2px rgba(225, 29, 42, 0.14);
     }
 
+    .gopit-booking-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding-right: 0.25rem;
+        scrollbar-gutter: stable;
+    }
+
+    .gopit-booking-panel {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
     .gopit-chip {
         display: inline-flex;
         align-items: center;
@@ -150,19 +165,51 @@
         display: flex;
         flex-direction: column;
         gap: 0.55rem;
+        margin-bottom: 0.75rem;
     }
 
     .gopit-chat-msg {
-        padding: 0.65rem 0.85rem;
-        border-radius: 0.6rem;
-        font-size: 0.88rem;
+        width: fit-content;
+        max-width: 88%;
         border: 1px solid var(--gopit-border);
-        background-color: var(--gopit-surface);
+        border-radius: 0.6rem;
+        background-color: #ffffff;
+        padding: 0.65rem 0.85rem;
+        align-self: flex-start;
     }
 
     .gopit-chat-msg--mine {
-        background-color: #ffffff;
-        border-color: #d4d6dc;
+        background-color: #fdecee;
+        border-color: #f6c7cc;
+        align-self: flex-end;
+    }
+
+    .gopit-chat-msg__meta {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .gopit-chat-msg__sender {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--gopit-ink);
+    }
+
+    .gopit-chat-msg__time {
+        flex-shrink: 0;
+        font-size: 0.68rem;
+        color: var(--gopit-muted);
+    }
+
+    .gopit-chat-msg__body {
+        font-size: 0.88rem;
+        line-height: 1.45;
+        color: var(--gopit-ink);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
     }
 
     .gopit-table {
@@ -214,14 +261,29 @@
             <p class="small gopit-text-muted mb-0">Manage customer bookings, update service progress, assign spareparts, and message bike owners.</p>
         </div>
 
-        <button
-            type="button"
-            class="btn gopit-outline-btn btn-sm"
-            data-bs-toggle="modal"
-            data-bs-target="#addSparepartModal"
-        >
-            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add Sparepart
-        </button>
+        <form action="{{ route('mechanic.dashboard') }}" method="GET" class="d-flex align-items-end gap-2">
+            @if ($statusFilter !== 'all')
+                <input type="hidden" name="status" value="{{ $statusFilter }}">
+            @endif
+            <div>
+                <label for="booking_date_filter" class="form-label gopit-label small mb-1">Service Date</label>
+                <input
+                    type="date"
+                    id="booking_date_filter"
+                    name="date"
+                    value="{{ $dateFilter }}"
+                    class="form-control gopit-input"
+                >
+            </div>
+            <button type="submit" class="btn gopit-outline-btn btn-sm">
+                <i class="bi bi-calendar3 me-1" aria-hidden="true"></i> View Date
+            </button>
+            @if ($dateFilter)
+                <a href="{{ route('mechanic.dashboard', $statusFilter === 'all' ? [] : ['status' => $statusFilter]) }}" class="btn gopit-outline-btn btn-sm">
+                    Clear
+                </a>
+            @endif
+        </form>
     </div>
 
     <div class="row g-3 mb-4">
@@ -261,7 +323,7 @@
             'cancelled' => 'Cancelled',
         ] as $key => $label)
             <a
-                href="{{ route('mechanic.dashboard', $key === 'all' ? [] : ['status' => $key]) }}"
+                href="{{ route('mechanic.dashboard', array_filter(['status' => $key === 'all' ? null : $key, 'date' => $dateFilter ?: null])) }}"
                 class="gopit-filter-link {{ $statusFilter === $key ? 'gopit-filter-link--active' : '' }}"
             >
                 <span>{{ $label }}</span>
@@ -270,9 +332,9 @@
         @endforeach
     </nav>
 
-    <div class="row g-4 mb-4">
+    <div class="row g-4 mb-4 align-items-stretch">
         <div class="col-12 col-lg-7">
-            <section class="gopit-panel" aria-labelledby="queue-list-heading">
+            <section class="gopit-panel gopit-booking-panel" aria-labelledby="queue-list-heading">
                 <h2 class="gopit-panel__heading mb-3" id="queue-list-heading">Service Bookings</h2>
 
                 @if ($bookings->isEmpty())
@@ -283,7 +345,7 @@
                         </p>
                     </div>
                 @else
-                    <div class="d-flex flex-column gap-3">
+                    <div class="gopit-booking-list d-flex flex-column gap-3">
                         @foreach ($bookings as $booking)
                             @php
                                 $isSelected = $selectedBooking && $selectedBooking->id === $booking->id;
@@ -301,7 +363,11 @@
                                             Queue #{{ $booking->queue_number }} · {{ $booking->motorcycle?->brand }} {{ $booking->motorcycle?->model }}
                                         </div>
                                         <div class="small gopit-text-muted">
-                                            {{ $booking->booking_date?->format('d M Y') }} · {{ $booking->motorcycle?->user?->name ?? 'Customer' }}
+                                            {{ $booking->booking_date?->format('d M Y') }}
+                                            @if ($booking->booking_time)
+                                                · {{ substr($booking->booking_time, 0, 5) }}
+                                            @endif
+                                            · {{ $booking->motorcycle?->user?->name ?? 'Customer' }}
                                             @if ($booking->motorcycle?->user?->phone)
                                                 ({{ $booking->motorcycle->user->phone }})
                                             @endif
@@ -322,7 +388,7 @@
                                     </div>
 
                                     <a
-                                        href="{{ route('mechanic.dashboard', array_filter(['status' => $statusFilter === 'all' ? null : $statusFilter, 'booking' => $booking->id])) }}"
+                                        href="{{ route('mechanic.dashboard', array_filter(['status' => $statusFilter === 'all' ? null : $statusFilter, 'date' => $dateFilter ?: null, 'booking' => $booking->id])) }}"
                                         class="btn {{ $isSelected ? 'gopit-cta-btn' : 'gopit-outline-btn' }} btn-sm"
                                     >
                                         {{ $isSelected ? 'Selected' : 'Manage' }}
@@ -355,7 +421,12 @@
                                 {{ $selectedBooking->motorcycle?->brand }} {{ $selectedBooking->motorcycle?->model }} · {{ $selectedBooking->motorcycle?->plate_number }}
                             </div>
                         </div>
-                        <span class="gopit-plate-tag">{{ $selectedBooking->booking_date?->format('d M Y') }}</span>
+                        <span class="gopit-plate-tag">
+                            {{ $selectedBooking->booking_date?->format('d M Y') }}
+                            @if ($selectedBooking->booking_time)
+                                · {{ substr($selectedBooking->booking_time, 0, 5) }}
+                            @endif
+                        </span>
                     </div>
 
                     <div class="p-3 rounded-3 border mb-3" style="border-color: var(--gopit-border) !important; background-color: var(--gopit-surface);">
@@ -509,18 +580,43 @@
                         <hr class="my-3" style="border-color: var(--gopit-border);">
                         <h3 class="h6 fw-bold gopit-text-ink mb-2">Customer Chat</h3>
 
-                        @if ($selectedConversation && $selectedConversation->messages->isNotEmpty())
-                            <div class="gopit-chat-list mb-2">
+                        <div
+                            class="gopit-chat-list"
+                            id="mechanic-chat-list"
+                            role="log"
+                            aria-live="polite"
+                            aria-label="Messages with customer"
+                            data-message-class="gopit-chat-msg"
+                            data-own-class="gopit-chat-msg--mine"
+                            data-meta-class="gopit-chat-msg__meta"
+                            data-sender-class="gopit-chat-msg__sender"
+                            data-time-class="gopit-chat-msg__time"
+                            data-body-class="gopit-chat-msg__body"
+                            data-current-user-id="{{ $mechanic->id }}"
+                            data-after-id="{{ $selectedConversation?->messages?->last()?->id ?? 0 }}"
+                            data-chat-poll-url="{{ route('mechanic.messages.poll', $selectedBooking) }}"
+                            data-chat-status-id="mechanic-chat-poll-status"
+                        >
+                            @if ($selectedConversation && $selectedConversation->messages->isNotEmpty())
                                 @foreach ($selectedConversation->messages as $msg)
-                                    <div class="gopit-chat-msg {{ $msg->sender_id === $mechanic->id ? 'gopit-chat-msg--mine' : '' }}">
-                                        <div class="small fw-semibold gopit-text-ink">{{ $msg->sender?->name }}</div>
-                                        <div class="gopit-text-ink">{{ $msg->body }}</div>
-                                    </div>
+                                    <article class="gopit-chat-msg {{ $msg->sender_id === $mechanic->id ? 'gopit-chat-msg--mine' : '' }}">
+                                        <div class="gopit-chat-msg__meta">
+                                            <span class="gopit-chat-msg__sender">
+                                                {{ $msg->sender_id === $mechanic->id ? 'You' : ($msg->sender?->name ?? 'Customer') }}
+                                            </span>
+                                            @if ($msg->created_at)
+                                                <time class="gopit-chat-msg__time" datetime="{{ $msg->created_at->timezone('Asia/Jakarta')->toIso8601String() }}">
+                                                    {{ $msg->created_at->timezone('Asia/Jakarta')->format('d M, H:i') }} WIB
+                                                </time>
+                                            @endif
+                                        </div>
+                                        <div class="gopit-chat-msg__body">{{ $msg->body }}</div>
+                                    </article>
                                 @endforeach
-                            </div>
-                        @else
-                            <p class="small gopit-text-muted mb-2">No messages with this customer yet.</p>
-                        @endif
+                            @else
+                                <p class="small gopit-text-muted mb-0" data-chat-empty>No messages with this customer yet.</p>
+                            @endif
+                        </div>
 
                         <form action="{{ route('mechanic.messages.store') }}" method="POST" class="d-flex gap-2" data-loading-form>
                             @csrf
@@ -547,22 +643,14 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
                 <h2 class="gopit-panel__heading mb-1" id="spareparts-catalog-heading">Spareparts Catalog</h2>
-                <p class="small gopit-text-muted mb-0">Parts available to attach to service bookings.</p>
+                <p class="small gopit-text-muted mb-0">Parts available to attach to service bookings. Managed by admin.</p>
             </div>
-            <button
-                type="button"
-                class="btn gopit-outline-btn btn-sm"
-                data-bs-toggle="modal"
-                data-bs-target="#addSparepartModal"
-            >
-                Add Sparepart
-            </button>
         </div>
 
         @if ($spareparts->isEmpty())
             <div class="gopit-empty-box">
                 <p class="fw-semibold gopit-text-ink mb-1">No spareparts in catalog</p>
-                <p class="small gopit-text-muted mb-0">Add spareparts so mechanics can attach them to customer bookings.</p>
+                <p class="small gopit-text-muted mb-0">Ask an admin to add spareparts so you can attach them to customer bookings.</p>
             </div>
         @else
             <div class="table-responsive">
@@ -587,85 +675,4 @@
             </div>
         @endif
     </section>
-
-    <div class="modal fade" id="addSparepartModal" tabindex="-1" aria-labelledby="addSparepartModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content gopit-modal-content">
-                <div class="modal-header gopit-modal-header">
-                    <h2 class="modal-title h5 fw-bold gopit-text-ink" id="addSparepartModalLabel">Add Sparepart</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-
-                <form action="{{ route('mechanic.spareparts.store') }}" method="POST" data-loading-form>
-                    @csrf
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label for="sparepart_name" class="form-label gopit-label">Part Name</label>
-                            <input
-                                type="text"
-                                id="sparepart_name"
-                                name="name"
-                                value="{{ old('name') }}"
-                                placeholder="e.g. Yamalube Matic 0.8L"
-                                class="form-control gopit-input @if($errors->storeSparepart->has('name')) is-invalid @endif"
-                                required
-                            >
-                            @if ($errors->storeSparepart->has('name'))
-                                <div class="invalid-feedback">{{ $errors->storeSparepart->first('name') }}</div>
-                            @endif
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="sparepart_price" class="form-label gopit-label">Price (Rp)</label>
-                            <input
-                                type="number"
-                                id="sparepart_price"
-                                name="price"
-                                min="0"
-                                value="{{ old('price') }}"
-                                placeholder="e.g. 55000"
-                                class="form-control gopit-input @if($errors->storeSparepart->has('price')) is-invalid @endif"
-                                required
-                            >
-                            @if ($errors->storeSparepart->has('price'))
-                                <div class="invalid-feedback">{{ $errors->storeSparepart->first('price') }}</div>
-                            @endif
-                        </div>
-
-                        <div class="mb-0">
-                            <label for="sparepart_description" class="form-label gopit-label">Description <span class="fw-normal gopit-text-muted">(Optional)</span></label>
-                            <textarea
-                                id="sparepart_description"
-                                name="description"
-                                rows="2"
-                                placeholder="Short part notes..."
-                                class="form-control gopit-input @if($errors->storeSparepart->has('description')) is-invalid @endif"
-                            >{{ old('description') }}</textarea>
-                            @if ($errors->storeSparepart->has('description'))
-                                <div class="invalid-feedback">{{ $errors->storeSparepart->first('description') }}</div>
-                            @endif
-                        </div>
-                    </div>
-
-                    <div class="modal-footer gopit-modal-footer">
-                        <button type="button" class="btn gopit-outline-btn" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn gopit-cta-btn" data-loading-label="Saving...">Save Sparepart</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
 @endsection
-
-@push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        @if ($errors->storeSparepart->any())
-            const addSparepartModalEl = document.getElementById('addSparepartModal');
-            if (addSparepartModalEl) {
-                new bootstrap.Modal(addSparepartModalEl).show();
-            }
-        @endif
-    });
-</script>
-@endpush

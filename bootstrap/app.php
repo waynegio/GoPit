@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectUsersTo(function (Request $request): string {
             $user = $request->user();
+            if ($user instanceof User && $user->isAdmin()) {
+                return route('admin.dashboard');
+            }
+
             if ($user instanceof User && $user->isMechanic()) {
                 return route('mechanic.dashboard');
             }

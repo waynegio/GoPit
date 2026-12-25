@@ -1,14 +1,10 @@
 @php
     $navUser = Auth::user();
-    $navMotorcycles = $motorcycles ?? ($navUser ? $navUser->motorcycles()->with('latestCompletedBooking')->orderBy('id')->get() : collect());
+    $isCustomerUser = $navUser?->isCustomer() ?? false;
+    $navMotorcycles = $isCustomerUser
+        ? ($motorcycles ?? $navUser->motorcycles()->with('latestCompletedBooking')->orderBy('id')->get())
+        : collect();
     $navSelectedId = $selectedMotorcycle?->id ?? $navMotorcycles->first()?->id;
-    $navBookings = $bookings ?? ($navUser
-        ? \App\Models\Booking::with(['motorcycle', 'mechanic'])
-            ->whereIn('motorcycle_id', $navMotorcycles->pluck('id'))
-            ->orderByDesc('booking_date')
-            ->orderByDesc('id')
-            ->get()
-        : collect());
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -309,7 +305,7 @@
 
     <x-footer />
 
-    @auth
+    @if ($isCustomerUser)
         <div class="modal fade" id="bookServiceModal" tabindex="-1" aria-labelledby="bookServiceModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content gopit-modal-content">
@@ -367,6 +363,26 @@
                                     @endif
                                 </div>
 
+                                <div class="mb-3">
+                                    <label for="booking_time" class="form-label gopit-label">Arrival Time</label>
+                                    <select
+                                        id="booking_time"
+                                        name="booking_time"
+                                        class="form-select gopit-input @if($errors->bookService->has('booking_time')) is-invalid @endif"
+                                        required
+                                    >
+                                        <option value="" disabled @selected(!old('booking_time'))>Select arrival time</option>
+                                        @foreach (['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'] as $time)
+                                            <option value="{{ $time }}" @selected(old('booking_time') === $time)>
+                                                {{ $time }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if ($errors->bookService->has('booking_time'))
+                                        <div class="invalid-feedback">{{ $errors->bookService->first('booking_time') }}</div>
+                                    @endif
+                                </div>
+
                                 <div class="mb-0">
                                     <label for="booking_complaint" class="form-label gopit-label">Service Notes / Complaint</label>
                                     <textarea
@@ -391,65 +407,6 @@
             </div>
         </div>
 
-        <div class="modal fade" id="serviceHistoryModal" tabindex="-1" aria-labelledby="serviceHistoryModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-                <div class="modal-content gopit-modal-content">
-                    <div class="modal-header gopit-modal-header">
-                        <h2 class="modal-title h5 fw-bold gopit-text-ink" id="serviceHistoryModalLabel">Service History</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        @if ($navBookings->isEmpty())
-                            <div class="text-center py-4">
-                                <p class="fw-semibold gopit-text-ink mb-1">No service bookings yet</p>
-                                <p class="small gopit-text-muted mb-0">
-                                    Your past and upcoming bookings will appear here once you book a service slot.
-                                </p>
-                            </div>
-                        @else
-                            <div class="d-flex flex-column gap-3">
-                                @foreach ($navBookings as $booking)
-                                    <div class="p-3 rounded-3 border" style="border-color: var(--gopit-border) !important; background-color: var(--gopit-surface);">
-                                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                                            <div>
-                                                <div class="fw-bold gopit-text-ink">
-                                                    {{ $booking->motorcycle?->plate_number }}
-                                                </div>
-                                                <div class="small gopit-text-muted">
-                                                    {{ $booking->booking_date?->format('d M Y') }} · Queue #{{ $booking->queue_number }}
-                                                </div>
-                                            </div>
-                                            <span class="badge text-bg-dark text-uppercase">{{ str_replace('_', ' ', $booking->status) }}</span>
-                                        </div>
-
-                                        @if ($booking->complaint)
-                                            <p class="small gopit-text-ink mb-1">{{ $booking->complaint }}</p>
-                                        @endif
-
-                                        @if ($booking->mechanic_notes || $booking->odometer !== null)
-                                            <div class="small gopit-text-muted">
-                                                @if ($booking->odometer !== null)
-                                                    Odometer: {{ number_format($booking->odometer, 0, ',', '.') }} km
-                                                @endif
-                                                @if ($booking->odometer !== null && $booking->mechanic_notes)
-                                                    ·
-                                                @endif
-                                                @if ($booking->mechanic_notes)
-                                                    {{ $booking->mechanic_notes }}
-                                                @endif
-                                            </div>
-                                        @endif
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-                    <div class="modal-footer gopit-modal-footer">
-                        <button type="button" class="btn gopit-outline-btn" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-            </div>
-        </div>
         <div class="modal fade" id="motorcyclesListModal" tabindex="-1" aria-labelledby="motorcyclesListModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <div class="modal-content gopit-modal-content">
@@ -589,7 +546,7 @@
                 </div>
             </div>
         </div>
-    @endauth
+    @endif
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     <script>
@@ -604,14 +561,105 @@
                 });
             });
 
-            @if ($errors->bookService->any())
+            document.querySelectorAll('[data-chat-poll-url]').forEach((chatList) => {
+                const status = document.getElementById(chatList.dataset.chatStatusId);
+                let lastMessageId = Number(chatList.dataset.afterId || 0);
+
+                const pollMessages = async () => {
+                    if (document.visibilityState === 'visible') {
+                        try {
+                            const url = new URL(chatList.dataset.chatPollUrl, window.location.origin);
+                            url.searchParams.set('after_id', String(lastMessageId));
+
+                            const response = await fetch(url, {
+                                headers: { Accept: 'application/json' },
+                                credentials: 'same-origin',
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('Chat polling request failed.');
+                            }
+
+                            const data = await response.json();
+                            if (!Array.isArray(data.messages)) {
+                                throw new Error('Chat polling response was invalid.');
+                            }
+
+                            const wasNearBottom = chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 48;
+                            let addedMessages = false;
+
+                            data.messages.forEach((message) => {
+                                const messageId = Number(message.id);
+                                if (!Number.isFinite(messageId) || messageId <= lastMessageId) return;
+
+                                const article = document.createElement('article');
+                                article.classList.add(chatList.dataset.messageClass);
+                                if (String(message.sender_id) === chatList.dataset.currentUserId) {
+                                    article.classList.add(chatList.dataset.ownClass);
+                                }
+
+                                const meta = document.createElement('div');
+                                meta.classList.add(chatList.dataset.metaClass);
+
+                                const sender = document.createElement('span');
+                                sender.classList.add(chatList.dataset.senderClass);
+                                sender.textContent = String(message.sender_id) === chatList.dataset.currentUserId
+                                    ? 'You'
+                                    : String(message.sender_name || 'User');
+                                meta.append(sender);
+
+                                if (message.sent_at) {
+                                    const time = document.createElement('time');
+                                    time.classList.add(chatList.dataset.timeClass);
+                                    time.textContent = String(message.sent_at);
+                                    if (message.sent_at_iso) {
+                                        time.dateTime = String(message.sent_at_iso);
+                                    }
+                                    meta.append(time);
+                                }
+
+                                const body = document.createElement('div');
+                                body.classList.add(chatList.dataset.bodyClass);
+                                body.textContent = String(message.body || '');
+                                article.append(meta, body);
+
+                                chatList.querySelector('[data-chat-empty]')?.remove();
+                                chatList.append(article);
+                                lastMessageId = messageId;
+                                addedMessages = true;
+                            });
+
+                            chatList.dataset.afterId = String(lastMessageId);
+                            if (addedMessages && wasNearBottom) {
+                                chatList.scrollTop = chatList.scrollHeight;
+                            }
+
+                            if (status) {
+                                status.textContent = 'Chat updates automatically.';
+                                status.classList.remove('text-danger');
+                            }
+                        } catch {
+                            if (status) {
+                                status.textContent = 'Chat update failed. Check your connection or reload the page.';
+                                status.classList.add('text-danger');
+                            }
+                        }
+                    }
+
+                    window.setTimeout(pollMessages, 4000);
+                };
+
+                pollMessages();
+            });
+
+            @if ($isCustomerUser && $errors->bookService->any())
                 const bookModalEl = document.getElementById('bookServiceModal');
                 if (bookModalEl) {
                     new bootstrap.Modal(bookModalEl).show();
                 }
             @endif
 
-            @if ($errors->addMotorcycle->any())
+            @if ($isCustomerUser && $errors->addMotorcycle->any())
                 const addMotoModalEl = document.getElementById('addMotorcycleModal');
                 if (addMotoModalEl) {
                     new bootstrap.Modal(addMotoModalEl).show();

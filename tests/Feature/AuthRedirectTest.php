@@ -42,4 +42,18 @@ class AuthRedirectTest extends TestCase
         $this->actingAs($mechanic)->get(route('login'))->assertRedirect(route('mechanic.dashboard'));
         $this->actingAs($mechanic)->get(route('register'))->assertRedirect(route('mechanic.dashboard'));
     }
+
+    public function test_authenticated_admin_visiting_guest_routes_redirects_to_admin_dashboard(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin@example.com',
+            'password' => 'secret123',
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($admin)->get('/')->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($admin)->get(route('login'))->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($admin)->get(route('register'))->assertRedirect(route('admin.dashboard'));
+    }
 }

@@ -8,6 +8,8 @@ use App\Models\BookingStatusLog;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Sparepart;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,6 +33,15 @@ class MechanicDashboardController extends Controller
             $statusFilter = 'all';
         }
 
+        $dateFilter = $request->string('date')->toString();
+        if ($dateFilter !== '') {
+            try {
+                $dateFilter = Carbon::createFromFormat('Y-m-d', $dateFilter, 'Asia/Jakarta')->format('Y-m-d');
+            } catch (\Throwable) {
+                $dateFilter = '';
+            }
+        }
+
         $allBookings = Booking::with([
             'motorcycle.user',
             'mechanic',
@@ -41,13 +52,19 @@ class MechanicDashboardController extends Controller
             ->orderBy('id')
             ->get();
 
-        $bookings = $statusFilter === 'all'
+        $datedBookings = $dateFilter === ''
             ? $allBookings
-            : $allBookings->where('status', $statusFilter)->values();
+            : $allBookings->filter(
+                fn (Booking $booking) => $booking->booking_date?->format('Y-m-d') === $dateFilter
+            )->values();
+
+        $bookings = $statusFilter === 'all'
+            ? $datedBookings
+            : $datedBookings->where('status', $statusFilter)->values();
 
         $requestedBookingId = $request->integer('booking');
         $selectedBooking = $requestedBookingId
-            ? ($allBookings->firstWhere('id', $requestedBookingId) ?? $bookings->first())
+            ? ($bookings->firstWhere('id', $requestedBookingId) ?? $bookings->first())
             : $bookings->first();
 
         $spareparts = Sparepart::orderBy('name')->get();
@@ -63,12 +80,12 @@ class MechanicDashboardController extends Controller
         }
 
         $statusCounts = [
-            'all' => $allBookings->count(),
-            'pending' => $allBookings->where('status', 'pending')->count(),
-            'confirmed' => $allBookings->where('status', 'confirmed')->count(),
-            'in_progress' => $allBookings->where('status', 'in_progress')->count(),
-            'completed' => $allBookings->where('status', 'completed')->count(),
-            'cancelled' => $allBookings->where('status', 'cancelled')->count(),
+            'all' => $datedBookings->count(),
+            'pending' => $datedBookings->where('status', 'pending')->count(),
+            'confirmed' => $datedBookings->where('status', 'confirmed')->count(),
+            'in_progress' => $datedBookings->where('status', 'in_progress')->count(),
+            'completed' => $datedBookings->where('status', 'completed')->count(),
+            'cancelled' => $datedBookings->where('status', 'cancelled')->count(),
         ];
 
         $completedTodayCount = $allBookings
@@ -83,6 +100,7 @@ class MechanicDashboardController extends Controller
             'selectedConversation' => $selectedConversation,
             'spareparts' => $spareparts,
             'statusFilter' => $statusFilter,
+            'dateFilter' => $dateFilter,
             'statusCounts' => $statusCounts,
             'completedTodayCount' => $completedTodayCount,
             'today' => now(),
@@ -178,29 +196,6 @@ class MechanicDashboardController extends Controller
             ->with('status', 'Sparepart removed from booking #' . $booking->queue_number . '.');
     }
 
-    public function storeSparepart(Request $request): RedirectResponse
-    {
-        $this->ensureMechanic($request);
-
-        $data = $request->validateWithBag('storeSparepart', [
-            'name' => ['required', 'string', 'max:255'],
-            'price' => ['required', 'integer', 'min:0'],
-            'description' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        $sparepart = Sparepart::create([
-            'name' => trim($data['name']),
-            'price' => (int) $data['price'],
-            'description' => isset($data['description']) && trim($data['description']) !== ''
-                ? trim($data['description'])
-                : null,
-        ]);
-
-        return redirect()
-            ->route('mechanic.dashboard')
-            ->with('status', 'Sparepart "' . $sparepart->name . '" added to catalog.');
-    }
-
     public function storeMessage(Request $request): RedirectResponse
     {
         $this->ensureMechanic($request);
@@ -210,13 +205,20 @@ class MechanicDashboardController extends Controller
                 'required',
                 Rule::exists('users', 'id')->where('role', 'customer'),
             ],
-            'booking_id' => ['nullable', 'integer'],
+            'booking_id' => ['nullable', 'integer', 'exists:bookings,id'],
             'body' => ['required', 'string', 'max:1000'],
         ]);
 
+        $conversationMechanicId = $request->user()->id;
+        if (!empty($data['booking_id'])) {
+            $booking = Booking::with('motorcycle')->findOrFail($data['booking_id']);
+            abort_unless($booking->motorcycle?->user_id === (int) $data['customer_id'], 404);
+            $conversationMechanicId = $booking->mechanic_id ?? $request->user()->id;
+        }
+
         $conversation = Conversation::firstOrCreate([
             'customer_id' => $data['customer_id'],
-            'mechanic_id' => $request->user()->id,
+            'mechanic_id' => $conversationMechanicId,
         ]);
 
         Message::create([
@@ -230,5 +232,39 @@ class MechanicDashboardController extends Controller
         return redirect()
             ->route('mechanic.dashboard', $params)
             ->with('status', 'Message sent to customer.');
+    }
+
+    public function pollMessages(Request $request, Booking $booking): JsonResponse
+    {
+        $this->ensureMechanic($request);
+
+        $data = $request->validate([
+            'after_id' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $conversation = $booking->motorcycle?->user_id
+            ? Conversation::where('customer_id', $booking->motorcycle->user_id)
+                ->where('mechanic_id', $booking->mechanic_id ?? $request->user()->id)
+                ->first()
+            : null;
+
+        $messages = $conversation
+            ? $conversation->messages()
+                ->with('sender')
+                ->where('messages.id', '>', $data['after_id'] ?? 0)
+                ->orderBy('messages.id')
+                ->get()
+                ->map(fn (Message $message) => [
+                    'id' => $message->id,
+                    'sender_id' => $message->sender_id,
+                    'sender_name' => $message->sender?->name ?? 'Customer',
+                    'body' => $message->body,
+                    'sent_at' => $message->created_at?->timezone('Asia/Jakarta')->format('d M, H:i') . ' WIB',
+                    'sent_at_iso' => $message->created_at?->timezone('Asia/Jakarta')->toIso8601String(),
+                ])
+            : collect();
+
+        return response()->json(['messages' => $messages])
+            ->header('Cache-Control', 'no-store');
     }
 }

@@ -13,6 +13,7 @@ return new class extends Migration
             $table->foreignId('motorcycle_id')->constrained('motorcycles')->cascadeOnDelete();
             $table->foreignId('mechanic_id')->nullable()->constrained('users')->nullOnDelete();
             $table->date('booking_date');
+            $table->time('booking_time')->nullable();
             $table->integer('queue_number');
             $table->text('complaint')->nullable();
             $table->enum('status', ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'])->default('pending');
