@@ -27,12 +27,6 @@ class MechanicDashboardController extends Controller
         $this->ensureMechanic($request);
 
         $mechanic = $request->user();
-        $allowedStatuses = ['pending', 'confirmed', 'in_progress', 'completed'];
-        $statusFilter = $request->string('status')->toString();
-        if (!in_array($statusFilter, $allowedStatuses, true)) {
-            $statusFilter = 'all';
-        }
-
         $dateFilter = $request->string('date')->toString();
         if ($dateFilter !== '') {
             try {
@@ -52,56 +46,56 @@ class MechanicDashboardController extends Controller
             ->orderBy('id')
             ->get();
 
-        $datedBookings = $dateFilter === ''
+        $bookings = $dateFilter === ''
             ? $allBookings
             : $allBookings->filter(
                 fn (Booking $booking) => $booking->booking_date?->format('Y-m-d') === $dateFilter
             )->values();
 
-        $bookings = $statusFilter === 'all'
-            ? $datedBookings
-            : $datedBookings->where('status', $statusFilter)->values();
+        return view('mechanic.dashboard', [
+            'mechanic' => $mechanic,
+            'bookingsByStatus' => $bookings->groupBy('status'),
+            'dateFilter' => $dateFilter,
+            'today' => now(),
+        ]);
+    }
 
-        $requestedBookingId = $request->integer('booking');
-        $selectedBooking = $requestedBookingId
-            ? ($bookings->firstWhere('id', $requestedBookingId) ?? $bookings->first())
-            : $bookings->first();
+    public function bookingDetail(Request $request, Booking $booking): View
+    {
+        $this->ensureMechanic($request);
 
-        $spareparts = Sparepart::orderBy('name')->get();
+        $mechanic = $request->user();
+        $booking->load([
+            'motorcycle.user',
+            'mechanic',
+            'bookingSpareparts.sparepart',
+        ]);
 
         $selectedConversation = null;
-        if ($selectedBooking?->motorcycle?->user_id) {
+        if ($booking->motorcycle?->user_id) {
             $selectedConversation = Conversation::with([
                 'messages' => fn ($query) => $query->with('sender')->orderBy('id'),
             ])
-                ->where('customer_id', $selectedBooking->motorcycle->user_id)
-                ->where('mechanic_id', $selectedBooking->mechanic_id ?? $mechanic->id)
+                ->where('customer_id', $booking->motorcycle->user_id)
+                ->where('mechanic_id', $booking->mechanic_id ?? $mechanic->id)
                 ->first();
         }
 
-        $statusCounts = [
-            'all' => $datedBookings->count(),
-            'pending' => $datedBookings->where('status', 'pending')->count(),
-            'confirmed' => $datedBookings->where('status', 'confirmed')->count(),
-            'in_progress' => $datedBookings->where('status', 'in_progress')->count(),
-            'completed' => $datedBookings->where('status', 'completed')->count(),
-        ];
-
-        $completedTodayCount = $allBookings
-            ->where('status', 'completed')
-            ->filter(fn (Booking $booking) => $booking->completed_at?->isToday() || $booking->booking_date?->isToday())
-            ->count();
-
-        return view('mechanic.dashboard', [
+        return view('mechanic.booking', [
             'mechanic' => $mechanic,
-            'bookings' => $bookings,
-            'selectedBooking' => $selectedBooking,
+            'booking' => $booking,
             'selectedConversation' => $selectedConversation,
-            'spareparts' => $spareparts,
-            'statusFilter' => $statusFilter,
-            'dateFilter' => $dateFilter,
-            'statusCounts' => $statusCounts,
-            'completedTodayCount' => $completedTodayCount,
+            'spareparts' => Sparepart::orderBy('name')->get(),
+            'today' => now(),
+        ]);
+    }
+
+    public function sparepartsIndex(Request $request): View
+    {
+        $this->ensureMechanic($request);
+
+        return view('mechanic.spareparts', [
+            'spareparts' => Sparepart::orderBy('name')->get(),
             'today' => now(),
         ]);
     }
@@ -144,7 +138,7 @@ class MechanicDashboardController extends Controller
         }
 
         return redirect()
-            ->route('mechanic.dashboard', ['booking' => $booking->id])
+            ->route('mechanic.bookings.show', $booking)
             ->with('status', 'Booking #' . $booking->queue_number . ' updated to ' . ucwords(str_replace('_', ' ', $newStatus)) . '.');
     }
 
@@ -178,7 +172,7 @@ class MechanicDashboardController extends Controller
         }
 
         return redirect()
-            ->route('mechanic.dashboard', ['booking' => $booking->id])
+            ->route('mechanic.bookings.show', $booking)
             ->with('status', $sparepart->name . ' added to booking #' . $booking->queue_number . '.');
     }
 
@@ -191,7 +185,7 @@ class MechanicDashboardController extends Controller
         }
 
         return redirect()
-            ->route('mechanic.dashboard', ['booking' => $booking->id])
+            ->route('mechanic.bookings.show', $booking)
             ->with('status', 'Sparepart removed from booking #' . $booking->queue_number . '.');
     }
 
@@ -226,11 +220,11 @@ class MechanicDashboardController extends Controller
             'body' => trim($data['body']),
         ]);
 
-        $params = !empty($data['booking_id']) ? ['booking' => $data['booking_id']] : [];
+        $redirect = !empty($data['booking_id'])
+            ? redirect()->route('mechanic.bookings.show', $data['booking_id'])
+            : redirect()->route('mechanic.dashboard');
 
-        return redirect()
-            ->route('mechanic.dashboard', $params)
-            ->with('status', 'Message sent to customer.');
+        return $redirect->with('status', 'Message sent to customer.');
     }
 
     public function pollMessages(Request $request, Booking $booking): JsonResponse

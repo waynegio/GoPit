@@ -48,6 +48,10 @@ class AdminDashboardTest extends TestCase
 
         foreach ([$customer, $mechanic] as $user) {
             $this->actingAs($user)->get(route('admin.dashboard'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.mechanics.index'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.spareparts.index'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.customers.index'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.bookings.index'))->assertForbidden();
             $this->actingAs($user)->post(route('admin.mechanics.store'), [])->assertForbidden();
             $this->actingAs($user)->patch(route('admin.mechanics.update', $mechanic), [])->assertForbidden();
             $this->actingAs($user)->delete(route('admin.mechanics.destroy', $mechanic))->assertForbidden();
@@ -57,16 +61,95 @@ class AdminDashboardTest extends TestCase
         }
     }
 
-    public function test_admin_dashboard_renders_empty_states(): void
+    public function test_admin_dashboard_shows_summary_links_and_management_pages_have_empty_states(): void
     {
         $admin = $this->createAdmin();
 
         $response = $this->actingAs($admin)->get(route('admin.dashboard'));
 
         $response->assertOk();
-        $response->assertSee('Admin Panel');
-        $response->assertSee('No mechanic accounts yet');
-        $response->assertSee('No spareparts in catalog');
+        $response->assertSee('Admin Overview');
+        $response->assertSee(route('admin.mechanics.index'), false);
+        $response->assertSee(route('admin.spareparts.index'), false);
+        $response->assertSee(route('admin.customers.index'), false);
+        $response->assertSee(route('admin.bookings.index'), false);
+        $response->assertSee('aria-label="Overview"', false);
+        $response->assertSee('aria-label="Mechanics"', false);
+        $response->assertSee('aria-label="Spareparts"', false);
+        $response->assertSee('aria-label="Customers"', false);
+        $response->assertSee('aria-label="Booking history"', false);
+        $response->assertDontSee('No mechanic accounts yet');
+
+        $this->actingAs($admin)->get(route('admin.mechanics.index'))
+            ->assertOk()
+            ->assertSee('No mechanic accounts yet')
+            ->assertSee('Add Mechanic')
+            ->assertSee('data-bs-target="#addMechanicModal"', false)
+            ->assertSee('id="addMechanicModal"', false)
+            ->assertDontSee('Mechanic Accounts</h2>', false);
+        $this->actingAs($admin)->get(route('admin.spareparts.index'))
+            ->assertOk()
+            ->assertSee('No spareparts in catalog')
+            ->assertSee('Add Sparepart')
+            ->assertSee('data-bs-target="#addSparepartModal"', false)
+            ->assertSee('id="addSparepartModal"', false)
+            ->assertDontSee('Spareparts Catalog</h2>', false);
+        $this->actingAs($admin)->get(route('admin.customers.index'))
+            ->assertOk()
+            ->assertSee('No customers registered');
+        $this->actingAs($admin)->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('No bookings recorded');
+    }
+
+    public function test_admin_can_review_customer_and_booking_rows(): void
+    {
+        $admin = $this->createAdmin();
+        $customer = User::create([
+            'name' => 'Workshop Customer',
+            'email' => 'workshop-customer@example.com',
+            'phone' => '08123456789',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+        $mechanic = User::create([
+            'name' => 'Workshop Mechanic',
+            'email' => 'workshop-mechanic@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+        $motorcycle = Motorcycle::create([
+            'user_id' => $customer->id,
+            'plate_number' => 'B 4455 ADM',
+            'brand' => 'Honda',
+            'model' => 'Vario',
+            'year' => 2025,
+        ]);
+        Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'mechanic_id' => $mechanic->id,
+            'booking_date' => '2026-12-25',
+            'booking_time' => '10:00',
+            'queue_number' => 3,
+            'complaint' => 'Check rear brake',
+            'status' => 'confirmed',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.customers.index'))
+            ->assertOk()
+            ->assertSee('Workshop Customer')
+            ->assertSee('workshop-customer@example.com')
+            ->assertSee('1');
+
+        $this->actingAs($admin)
+            ->get(route('admin.bookings.index'))
+            ->assertOk()
+            ->assertSee('Workshop Customer')
+            ->assertSee('Workshop Mechanic')
+            ->assertSee('Check rear brake')
+            ->assertSee('10:00')
+            ->assertSee('Confirmed');
     }
 
     public function test_admin_can_crud_mechanic_accounts(): void
@@ -81,14 +164,14 @@ class AdminDashboardTest extends TestCase
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
             ])
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertRedirect(route('admin.mechanics.index'));
 
         $mechanic = User::where('email', 'rizky@gopit.test')->firstOrFail();
         $this->assertSame('mechanic', $mechanic->role);
         $this->assertTrue(Hash::check('password123', $mechanic->password));
 
         $this->actingAs($admin)
-            ->get(route('admin.dashboard'))
+            ->get(route('admin.mechanics.index'))
             ->assertOk()
             ->assertSee('Rizky Pratama')
             ->assertSee('rizky@gopit.test');
@@ -101,7 +184,7 @@ class AdminDashboardTest extends TestCase
                 'password' => '',
                 'password_confirmation' => '',
             ])
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertRedirect(route('admin.mechanics.index'));
 
         $mechanic->refresh();
         $this->assertSame('Rizky Updated', $mechanic->name);
@@ -116,7 +199,7 @@ class AdminDashboardTest extends TestCase
                 'password' => 'newsecret123',
                 'password_confirmation' => 'newsecret123',
             ])
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertRedirect(route('admin.mechanics.index'));
 
         $mechanic->refresh();
         $this->assertTrue(Hash::check('newsecret123', $mechanic->password));
@@ -134,7 +217,7 @@ class AdminDashboardTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('admin.mechanics.destroy', $mechanic))
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertRedirect(route('admin.mechanics.index'));
 
         $this->assertDatabaseMissing('users', ['id' => $mechanic->id]);
     }
@@ -149,7 +232,7 @@ class AdminDashboardTest extends TestCase
                 'price' => 35000,
                 'description' => 'Standard filter',
             ])
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertRedirect(route('admin.spareparts.index'));
 
         $sparepart = Sparepart::where('name', 'Oil Filter')->firstOrFail();
 
@@ -159,7 +242,7 @@ class AdminDashboardTest extends TestCase
                 'price' => 45000,
                 'description' => 'Premium filter',
             ])
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertRedirect(route('admin.spareparts.index'));
 
         $this->assertDatabaseHas('spareparts', [
             'id' => $sparepart->id,
@@ -199,7 +282,7 @@ class AdminDashboardTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('admin.spareparts.destroy', $sparepart))
-            ->assertRedirect(route('admin.dashboard'))
+            ->assertRedirect(route('admin.spareparts.index'))
             ->assertSessionHasErrors('deleteSparepart');
 
         $this->assertDatabaseHas('spareparts', ['id' => $sparepart->id]);
@@ -208,7 +291,7 @@ class AdminDashboardTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('admin.spareparts.destroy', $sparepart))
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertRedirect(route('admin.spareparts.index'));
 
         $this->assertDatabaseMissing('spareparts', ['id' => $sparepart->id]);
     }

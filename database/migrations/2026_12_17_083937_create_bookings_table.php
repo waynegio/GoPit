@@ -16,7 +16,7 @@ return new class extends Migration
             $table->time('booking_time')->nullable();
             $table->integer('queue_number');
             $table->text('complaint')->nullable();
-            $table->enum('status', ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'])->default('pending');
+            $table->enum('status', ['pending', 'confirmed', 'in_progress', 'completed'])->default('pending');
             $table->text('mechanic_notes')->nullable();
             $table->integer('odometer')->nullable();
             $table->date('next_service_date')->nullable();

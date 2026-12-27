@@ -226,17 +226,6 @@
                 Complete service records, mechanic notes, odometer readings, and spareparts used for your motorcycles.
             </p>
         </div>
-
-        @if ($motorcycles->isNotEmpty())
-            <button
-                type="button"
-                class="btn gopit-cta-btn"
-                data-bs-toggle="modal"
-                data-bs-target="#bookServiceModal"
-            >
-                Book Service Slot
-            </button>
-        @endif
     </div>
 
     @if ($motorcycles->isEmpty())

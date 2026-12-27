@@ -27,6 +27,9 @@ class MechanicDashboardTest extends TestCase
         $this->actingAs($customer)
             ->get(route('mechanic.dashboard'))
             ->assertStatus(403);
+        $this->actingAs($customer)
+            ->get(route('mechanic.spareparts.index'))
+            ->assertForbidden();
     }
 
     public function test_mechanic_dashboard_renders_bookings_and_empty_states(): void
@@ -41,9 +44,54 @@ class MechanicDashboardTest extends TestCase
         $response = $this->actingAs($mechanic)->get(route('mechanic.dashboard'));
 
         $response->assertStatus(200);
-        $response->assertSee('Workshop Queue');
-        $response->assertSee('No bookings found');
-        $response->assertSee('No spareparts in catalog');
+        $response->assertSee('Service Queue');
+        $response->assertSee('No bookings in this status.');
+        $response->assertDontSee('Cancelled');
+        $response->assertDontSee('Spareparts Catalog');
+        $response->assertSee('aria-label="Mechanic navigation"', false);
+        $response->assertSee('href="' . route('mechanic.spareparts.index') . '" class="btn gopit-cta-btn"', false);
+        $response->assertDontSee('href="' . route('mechanic.dashboard') . '" class="btn', false);
+    }
+
+    public function test_mechanic_dashboard_styles_status_columns_by_booking_status(): void
+    {
+        $mechanic = User::create([
+            'name' => 'Queue Mechanic',
+            'email' => 'queue-mechanic@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+        $customer = User::create([
+            'name' => 'Queue Customer',
+            'email' => 'queue-customer@example.com',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+        $motorcycle = Motorcycle::create([
+            'user_id' => $customer->id,
+            'plate_number' => 'B 2026 QUA',
+            'brand' => 'Honda',
+            'model' => 'Vario',
+            'year' => 2026,
+        ]);
+
+        $statuses = ['pending', 'confirmed', 'in_progress', 'completed'];
+        foreach ($statuses as $index => $status) {
+            Booking::create([
+                'motorcycle_id' => $motorcycle->id,
+                'booking_date' => '2026-12-26',
+                'queue_number' => $index + 1,
+                'status' => $status,
+            ]);
+        }
+
+        $response = $this->actingAs($mechanic)->get(route('mechanic.dashboard'));
+
+        $response->assertOk();
+        foreach ($statuses as $status) {
+            $response->assertSee('class="gopit-lane gopit-lane--' . $status . '"', false);
+        }
+        $response->assertDontSee('gopit-queue-card--', false);
     }
 
     public function test_mechanic_can_filter_bookings_by_service_date(): void
@@ -126,6 +174,13 @@ class MechanicDashboardTest extends TestCase
             'status' => 'pending',
         ]);
 
+        $this->actingAs($mechanic)
+            ->get(route('mechanic.bookings.show', $booking))
+            ->assertOk()
+            ->assertSee('Queue #1')
+            ->assertSee('CVT vibration')
+            ->assertSee('Save service update');
+
         $sparepart = Sparepart::create([
             'name' => 'Roller Set',
             'price' => 85000,
@@ -137,7 +192,7 @@ class MechanicDashboardTest extends TestCase
                 'odometer' => 12500,
                 'mechanic_notes' => 'Replaced roller set',
             ])
-            ->assertRedirect(route('mechanic.dashboard', ['booking' => $booking->id]));
+            ->assertRedirect(route('mechanic.bookings.show', $booking));
 
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
@@ -158,7 +213,7 @@ class MechanicDashboardTest extends TestCase
                 'sparepart_id' => $sparepart->id,
                 'quantity' => 2,
             ])
-            ->assertRedirect(route('mechanic.dashboard', ['booking' => $booking->id]));
+            ->assertRedirect(route('mechanic.bookings.show', $booking));
 
         $this->assertDatabaseHas('booking_spareparts', [
             'booking_id' => $booking->id,
@@ -173,7 +228,7 @@ class MechanicDashboardTest extends TestCase
                 'booking_id' => $booking->id,
                 'body' => 'Your bike is ready for pickup.',
             ])
-            ->assertRedirect(route('mechanic.dashboard', ['booking' => $booking->id]));
+            ->assertRedirect(route('mechanic.bookings.show', $booking));
 
         $this->assertDatabaseHas('messages', [
             'sender_id' => $mechanic->id,
@@ -196,25 +251,27 @@ class MechanicDashboardTest extends TestCase
             'price' => 35000,
         ]);
 
-        $response = $this->actingAs($mechanic)->get(route('mechanic.dashboard'));
+        $response = $this->actingAs($mechanic)->get(route('mechanic.spareparts.index'));
 
         $response->assertStatus(200);
         $response->assertSee('Spareparts Catalog');
         $response->assertSee('Oil Filter');
         $response->assertSee('Standard filter');
         $response->assertSee('Rp 35.000');
-        $response->assertDontSee('addSparepartModal', false);
-        $response->assertDontSee('editSparepartModal', false);
-        $response->assertDontSee('Add Sparepart');
-        $response->assertDontSee('Edit');
-        $response->assertDontSee('Delete');
+        $response->assertSee('href="' . route('mechanic.spareparts.index') . '" class="btn gopit-cta-btn"', false);
+        $response->assertSee('aria-current="page"', false);
+
+        $this->actingAs($mechanic)
+            ->get(route('mechanic.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Oil Filter');
 
         $this->actingAs($mechanic)
             ->post('/mechanic/spareparts', [
                 'name' => 'Blocked Part',
                 'price' => 20000,
             ])
-            ->assertNotFound();
+            ->assertStatus(405);
 
         $this->actingAs($mechanic)
             ->patch('/mechanic/spareparts/' . $sparepart->id, [
@@ -284,7 +341,7 @@ class MechanicDashboardTest extends TestCase
                 'booking_id' => $booking->id,
                 'body' => 'Yes, it will be ready soon.',
             ])
-            ->assertRedirect(route('mechanic.dashboard', ['booking' => $booking->id]));
+            ->assertRedirect(route('mechanic.bookings.show', $booking));
 
         $this->actingAs($assignedMechanic)
             ->getJson(route('mechanic.messages.poll', [

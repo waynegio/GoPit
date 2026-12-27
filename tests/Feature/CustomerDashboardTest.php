@@ -32,6 +32,11 @@ class CustomerDashboardTest extends TestCase
         $response->assertSee('Add Motorcycle');
         $response->assertDontSee('Honda Vario 160');
         $response->assertDontSee('B 4821 KTP');
+
+        $this->actingAs($customer)
+            ->get(route('customer.active-service'))
+            ->assertOk()
+            ->assertSee('No motorcycles registered');
     }
 
     public function test_customer_can_book_service_with_arrival_time(): void
@@ -90,8 +95,15 @@ class CustomerDashboardTest extends TestCase
         $response->assertDontSee('Add your first motorcycle');
         $response->assertSee('Yamaha NMAX (2024)');
         $response->assertSee('D 1234 ABC');
-        $response->assertSee('No active service');
         $response->assertSee('No completed services yet');
+        $response->assertSee('No active service booking.');
+        $response->assertDontSee('aria-label="Service progress"', false);
+        $response->assertDontSee('Queue #');
+
+        $this->actingAs($customer)
+            ->get(route('customer.active-service'))
+            ->assertOk()
+            ->assertSee('No active service');
     }
 
     public function test_dashboard_shows_active_and_completed_bookings_from_database(): void
@@ -131,10 +143,21 @@ class CustomerDashboardTest extends TestCase
         $response = $this->actingAs($customer)->get(route('customer.dashboard'));
 
         $response->assertStatus(200);
-        $response->assertSee('Queue #2');
+        $response->assertSee('View Active Service');
+        $response->assertSee('aria-label="Service progress"', false);
+        $response->assertSee('In Progress');
+        $response->assertSee('aria-current="step"', false);
+        $response->assertSee('aria-label="Active service"', false);
+        $response->assertDontSee('aria-label="Messages with mechanic"', false);
         $response->assertSee('Check rear brake pad');
         $response->assertSee('Oil change and CVT cleaning');
         $response->assertSee('8.500 km');
+
+        $this->actingAs($customer)
+            ->get(route('customer.active-service', ['motorcycle' => $motorcycle->id]))
+            ->assertOk()
+            ->assertSee('Queue #2')
+            ->assertSee('Check rear brake pad');
     }
 
     public function test_active_service_shows_mechanic_messages_and_message_form(): void
@@ -181,7 +204,7 @@ class CustomerDashboardTest extends TestCase
             'body' => 'We are checking the throttle response now.',
         ]);
 
-        $response = $this->actingAs($customer)->get(route('customer.dashboard', ['motorcycle' => $motorcycle->id]));
+        $response = $this->actingAs($customer)->get(route('customer.active-service', ['motorcycle' => $motorcycle->id]));
 
         $response->assertStatus(200);
         $response->assertSee('Messages');
@@ -189,7 +212,9 @@ class CustomerDashboardTest extends TestCase
         $response->assertSee('We are checking the throttle response now.');
         $response->assertSee('WIB');
         $response->assertSee('Message mechanic');
-        $response->assertSee('Send Message');
+        $response->assertSee('Send message');
+        $response->assertSee('Back to dashboard');
+        $response->assertSee('gopit-active-service-motorcycle-select', false);
     }
 
     public function test_customer_can_send_message_to_assigned_mechanic(): void
@@ -222,7 +247,7 @@ class CustomerDashboardTest extends TestCase
             'body' => 'Please check the front brake.',
         ]);
 
-        $response->assertRedirect(route('customer.dashboard', ['motorcycle' => $motorcycle->id]));
+        $response->assertRedirect(route('customer.active-service', ['motorcycle' => $motorcycle->id]));
         $this->assertDatabaseHas('messages', [
             'sender_id' => $customer->id,
             'body' => 'Please check the front brake.',

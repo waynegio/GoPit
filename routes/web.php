@@ -34,6 +34,8 @@ Route::post('/logout', [AuthController::class, 'logout'])
 Route::middleware('auth')->group(function () {
     Route::get('/customer/dashboard', [CustomerDashboardController::class, 'index'])
         ->name('customer.dashboard');
+    Route::get('/customer/active-service', [CustomerDashboardController::class, 'activeService'])
+        ->name('customer.active-service');
     Route::get('/customer/history', [CustomerDashboardController::class, 'history'])
         ->name('customer.history');
     Route::post('/customer/motorcycles', [CustomerDashboardController::class, 'storeMotorcycle'])
@@ -47,6 +49,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/mechanic/dashboard', [MechanicDashboardController::class, 'index'])
         ->name('mechanic.dashboard');
+    Route::get('/mechanic/spareparts', [MechanicDashboardController::class, 'sparepartsIndex'])
+        ->name('mechanic.spareparts.index');
+    Route::get('/mechanic/bookings/{booking}', [MechanicDashboardController::class, 'bookingDetail'])
+        ->name('mechanic.bookings.show');
     Route::patch('/mechanic/bookings/{booking}/status', [MechanicDashboardController::class, 'updateBooking'])
         ->name('mechanic.bookings.update');
     Route::post('/mechanic/bookings/{booking}/spareparts', [MechanicDashboardController::class, 'addBookingSparepart'])
@@ -60,6 +66,14 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
         ->name('admin.dashboard');
+    Route::get('/admin/mechanics', [AdminDashboardController::class, 'mechanics'])
+        ->name('admin.mechanics.index');
+    Route::get('/admin/spareparts', [AdminDashboardController::class, 'spareparts'])
+        ->name('admin.spareparts.index');
+    Route::get('/admin/customers', [AdminDashboardController::class, 'customers'])
+        ->name('admin.customers.index');
+    Route::get('/admin/bookings', [AdminDashboardController::class, 'bookingHistory'])
+        ->name('admin.bookings.index');
     Route::post('/admin/mechanics', [AdminDashboardController::class, 'storeMechanic'])
         ->name('admin.mechanics.store');
     Route::patch('/admin/mechanics/{mechanic}', [AdminDashboardController::class, 'updateMechanic'])

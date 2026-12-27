@@ -21,24 +21,65 @@ class AdminDashboardController extends Controller
     {
         $this->ensureAdmin($request);
 
-        $mechanics = User::where('role', 'mechanic')
-            ->withCount('assignedBookings')
-            ->orderBy('name')
-            ->get();
-
-        $spareparts = Sparepart::withCount('bookingSpareparts')
-            ->orderBy('name')
-            ->get();
-
-        $customerCount = User::where('role', 'customer')->count();
-        $bookingCount = Booking::count();
-
         return view('admin.dashboard', [
-            'admin' => $request->user(),
-            'mechanics' => $mechanics,
-            'spareparts' => $spareparts,
-            'customerCount' => $customerCount,
-            'bookingCount' => $bookingCount,
+            'mechanicCount' => User::where('role', 'mechanic')->count(),
+            'sparepartCount' => Sparepart::count(),
+            'customerCount' => User::where('role', 'customer')->count(),
+            'bookingCount' => Booking::count(),
+            'today' => now(),
+        ]);
+    }
+
+    public function mechanics(Request $request): View
+    {
+        $this->ensureAdmin($request);
+
+        return view('admin.mechanics', [
+            'mechanics' => User::where('role', 'mechanic')
+                ->withCount('assignedBookings')
+                ->orderBy('name')
+                ->get(),
+            'today' => now(),
+        ]);
+    }
+
+    public function spareparts(Request $request): View
+    {
+        $this->ensureAdmin($request);
+
+        return view('admin.spareparts', [
+            'spareparts' => Sparepart::withCount('bookingSpareparts')
+                ->orderBy('name')
+                ->get(),
+            'today' => now(),
+        ]);
+    }
+
+    public function customers(Request $request): View
+    {
+        $this->ensureAdmin($request);
+
+        return view('admin.customers', [
+            'customers' => User::where('role', 'customer')
+                ->withCount('motorcycles')
+                ->orderBy('name')
+                ->get(),
+            'today' => now(),
+        ]);
+    }
+
+    public function bookingHistory(Request $request): View
+    {
+        $this->ensureAdmin($request);
+
+        return view('admin.bookings', [
+            'bookings' => Booking::with([
+                'motorcycle.user',
+                'mechanic',
+            ])
+                ->orderByDesc('booking_date')
+                ->orderByDesc('id')
+                ->get(),
             'today' => now(),
         ]);
     }
@@ -65,7 +106,7 @@ class AdminDashboardController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.dashboard')
+            ->route('admin.mechanics.index')
             ->with('status', 'Mechanic account "' . $mechanic->name . '" created.');
     }
 
@@ -103,7 +144,7 @@ class AdminDashboardController extends Controller
         $mechanic->update($payload);
 
         return redirect()
-            ->route('admin.dashboard')
+            ->route('admin.mechanics.index')
             ->with('status', 'Mechanic account "' . $mechanic->name . '" updated.');
     }
 
@@ -116,7 +157,7 @@ class AdminDashboardController extends Controller
         $mechanic->delete();
 
         return redirect()
-            ->route('admin.dashboard')
+            ->route('admin.mechanics.index')
             ->with('status', 'Mechanic account "' . $name . '" deleted.');
     }
 
@@ -139,7 +180,7 @@ class AdminDashboardController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.dashboard')
+            ->route('admin.spareparts.index')
             ->with('status', 'Sparepart "' . $sparepart->name . '" added to catalog.');
     }
 
@@ -163,7 +204,7 @@ class AdminDashboardController extends Controller
         ]);
 
         return redirect()
-            ->route('admin.dashboard')
+            ->route('admin.spareparts.index')
             ->with('status', 'Sparepart "' . $sparepart->name . '" updated.');
     }
 
@@ -173,7 +214,7 @@ class AdminDashboardController extends Controller
 
         if ($sparepart->bookingSpareparts()->exists()) {
             return redirect()
-                ->route('admin.dashboard')
+                ->route('admin.spareparts.index')
                 ->withErrors([
                     'deleteSparepart' => 'This sparepart is attached to a booking and cannot be deleted.',
                 ]);
@@ -183,7 +224,7 @@ class AdminDashboardController extends Controller
         $sparepart->delete();
 
         return redirect()
-            ->route('admin.dashboard')
+            ->route('admin.spareparts.index')
             ->with('status', 'Sparepart "' . $name . '" deleted.');
     }
 }

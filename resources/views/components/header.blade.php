@@ -50,18 +50,45 @@
             @endif
 
             @if (Auth::user()?->isAdmin())
-                <nav class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Admin navigation">
+                <nav class="d-flex flex-wrap align-items-center gap-2 flex-shrink-1 w-100 w-md-auto order-2 order-md-3 ms-md-auto" aria-label="Admin navigation">
                     <span class="badge text-bg-dark px-2 py-2">Admin</span>
-                    <a href="{{ route('admin.dashboard') }}#mechanics-section" class="btn gopit-outline-btn">
+                    <a href="{{ route('admin.dashboard') }}" class="btn {{ request()->routeIs('admin.dashboard') ? 'gopit-outline-btn border-dark' : 'gopit-outline-btn' }}" @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif>
+                        Overview
+                    </a>
+                    <a href="{{ route('admin.mechanics.index') }}" class="btn {{ request()->routeIs('admin.mechanics.*') ? 'gopit-outline-btn border-dark' : 'gopit-outline-btn' }}" @if (request()->routeIs('admin.mechanics.*')) aria-current="page" @endif>
                         Mechanics
                     </a>
-                    <a href="{{ route('admin.dashboard') }}#spareparts-section" class="btn gopit-outline-btn">
+                    <a href="{{ route('admin.spareparts.index') }}" class="btn {{ request()->routeIs('admin.spareparts.*') ? 'gopit-outline-btn border-dark' : 'gopit-outline-btn' }}" @if (request()->routeIs('admin.spareparts.*')) aria-current="page" @endif>
                         Spareparts
+                    </a>
+                    <a href="{{ route('admin.customers.index') }}" class="btn {{ request()->routeIs('admin.customers.*') ? 'gopit-outline-btn border-dark' : 'gopit-outline-btn' }}" @if (request()->routeIs('admin.customers.*')) aria-current="page" @endif>
+                        Customers
+                    </a>
+                    <a href="{{ route('admin.bookings.index') }}" class="btn {{ request()->routeIs('admin.bookings.*') ? 'gopit-outline-btn border-dark' : 'gopit-outline-btn' }}" @if (request()->routeIs('admin.bookings.*')) aria-current="page" @endif>
+                        Booking History
                     </a>
                 </nav>
             @elseif (Auth::user()?->isMechanic())
+                <nav class="d-flex align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Mechanic navigation">
+                    <a href="{{ route('mechanic.spareparts.index') }}" class="btn gopit-cta-btn" @if (request()->routeIs('mechanic.spareparts.*')) aria-current="page" @endif>
+                        View Spareparts
+                    </a>
+                </nav>
             @else
                 <nav class="d-flex align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Customer navigation">
+                    <a
+                        href="{{ route('customer.active-service') }}"
+                        class="btn {{ request()->routeIs('customer.active-service') ? 'gopit-outline-btn border-dark' : 'gopit-icon-btn' }}"
+                        aria-label="Active service"
+                        title="Active service"
+                        @if (request()->routeIs('customer.active-service')) aria-current="page" @endif
+                    >
+                        <i class="bi bi-tools" aria-hidden="true"></i>
+                        @if (request()->routeIs('customer.active-service'))
+                            <span class="ms-2 d-none d-sm-inline">Active Service</span>
+                        @endif
+                    </a>
+
                     <a
                         href="{{ route('customer.history') }}"
                         class="btn {{ request()->routeIs('customer.history') ? 'gopit-outline-btn border-dark' : 'gopit-icon-btn' }}"
@@ -81,7 +108,7 @@
                         data-bs-toggle="modal"
                         data-bs-target="#bookServiceModal"
                     >
-                        Book Now
+                        Book Service
                     </button>
                 </nav>
             @endif

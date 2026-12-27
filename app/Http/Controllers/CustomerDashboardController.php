@@ -41,10 +41,51 @@ class CustomerDashboardController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $activeBooking = $selectedMotorcycle
+        $recentCompletedBookings = $selectedMotorcycle
             ? $bookings
                 ->where('motorcycle_id', $selectedMotorcycle->id)
-                ->first(fn (Booking $booking) => in_array($booking->status, ['pending', 'confirmed', 'in_progress'], true))
+                ->where('status', 'completed')
+                ->take(3)
+                ->values()
+            : collect();
+
+        $activeBooking = $selectedMotorcycle
+            ? $bookings->first(fn (Booking $booking) => $booking->motorcycle_id === $selectedMotorcycle->id
+                && in_array($booking->status, ['pending', 'confirmed', 'in_progress'], true))
+            : null;
+
+        return view('customer.dashboard', [
+            'customer' => $customer,
+            'motorcycles' => $motorcycles,
+            'selectedMotorcycle' => $selectedMotorcycle,
+            'bookings' => $bookings,
+            'recentCompletedBookings' => $recentCompletedBookings,
+            'activeBooking' => $activeBooking,
+            'today' => now(),
+        ]);
+    }
+
+    public function activeService(Request $request): View
+    {
+        $this->ensureCustomer($request);
+
+        $customer = $request->user();
+        $motorcycles = $customer->motorcycles()
+            ->orderBy('id')
+            ->get();
+
+        $requestedMotorcycleId = $request->integer('motorcycle');
+        $selectedMotorcycle = $requestedMotorcycleId
+            ? ($motorcycles->firstWhere('id', $requestedMotorcycleId) ?? $motorcycles->first())
+            : $motorcycles->first();
+
+        $activeBooking = $selectedMotorcycle
+            ? Booking::with(['motorcycle', 'mechanic', 'bookingSpareparts.sparepart'])
+                ->where('motorcycle_id', $selectedMotorcycle->id)
+                ->whereIn('status', ['pending', 'confirmed', 'in_progress'])
+                ->orderByDesc('booking_date')
+                ->orderByDesc('id')
+                ->first()
             : null;
 
         $activeConversation = null;
@@ -58,22 +99,12 @@ class CustomerDashboardController extends Controller
                 ->first();
         }
 
-        $recentCompletedBookings = $selectedMotorcycle
-            ? $bookings
-                ->where('motorcycle_id', $selectedMotorcycle->id)
-                ->where('status', 'completed')
-                ->take(3)
-                ->values()
-            : collect();
-
-        return view('customer.dashboard', [
+        return view('customer.active-service', [
             'customer' => $customer,
             'motorcycles' => $motorcycles,
             'selectedMotorcycle' => $selectedMotorcycle,
-            'bookings' => $bookings,
             'activeBooking' => $activeBooking,
             'activeConversation' => $activeConversation,
-            'recentCompletedBookings' => $recentCompletedBookings,
             'today' => now(),
         ]);
     }
@@ -228,7 +259,7 @@ class CustomerDashboardController extends Controller
         $params = !empty($data['motorcycle_id']) ? ['motorcycle' => $data['motorcycle_id']] : [];
 
         return redirect()
-            ->route('customer.dashboard', $params)
+            ->route('customer.active-service', $params)
             ->with('status', 'Message sent to mechanic.');
     }
 
