@@ -21,11 +21,49 @@ class AdminDashboardController extends Controller
     {
         $this->ensureAdmin($request);
 
+        $bookingCountsByStatus = Booking::query()
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $statusCounts = [
+            'pending' => (int) ($bookingCountsByStatus['pending'] ?? 0),
+            'confirmed' => (int) ($bookingCountsByStatus['confirmed'] ?? 0),
+            'in_progress' => (int) ($bookingCountsByStatus['in_progress'] ?? 0),
+            'completed' => (int) ($bookingCountsByStatus['completed'] ?? 0),
+        ];
+
+        $todayBookingCount = Booking::whereDate('booking_date', now('Asia/Jakarta')->toDateString())->count();
+
+        $recentBookings = Booking::with(['motorcycle.user', 'mechanic'])
+            ->orderByDesc('booking_date')
+            ->orderByDesc('id')
+            ->take(5)
+            ->get();
+
+        $mechanicsPreview = User::where('role', 'mechanic')
+            ->withCount('assignedBookings')
+            ->orderByDesc('assigned_bookings_count')
+            ->orderBy('name')
+            ->take(5)
+            ->get();
+
+        $sparepartsPreview = Sparepart::withCount('bookingSpareparts')
+            ->orderByDesc('booking_spareparts_count')
+            ->orderBy('name')
+            ->take(5)
+            ->get();
+
         return view('admin.dashboard', [
             'mechanicCount' => User::where('role', 'mechanic')->count(),
             'sparepartCount' => Sparepart::count(),
             'customerCount' => User::where('role', 'customer')->count(),
             'bookingCount' => Booking::count(),
+            'todayBookingCount' => $todayBookingCount,
+            'statusCounts' => $statusCounts,
+            'recentBookings' => $recentBookings,
+            'mechanicsPreview' => $mechanicsPreview,
+            'sparepartsPreview' => $sparepartsPreview,
             'today' => now(),
         ]);
     }

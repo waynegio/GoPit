@@ -46,6 +46,8 @@ Route::middleware('auth')->group(function () {
         ->name('customer.messages.store');
     Route::get('/customer/motorcycles/{motorcycle}/messages', [CustomerDashboardController::class, 'pollMessages'])
         ->name('customer.messages.poll');
+    Route::get('/customer/motorcycles/{motorcycle}/active-booking', [CustomerDashboardController::class, 'pollActiveBooking'])
+        ->name('customer.active-booking.poll');
 
     Route::get('/mechanic/dashboard', [MechanicDashboardController::class, 'index'])
         ->name('mechanic.dashboard');

@@ -86,22 +86,11 @@
 @endpush
 
 @section('content')
-    @if (session('status'))
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="status">
-            {{ session('status') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
-    @if ($errors->has('deleteSparepart'))
-        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-            {{ $errors->first('deleteSparepart') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
+            <a href="{{ route('admin.dashboard') }}" class="btn gopit-outline-btn mb-3">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to dashboard
+            </a>
             <h1 class="h3 fw-bold gopit-text-ink mb-1">Spareparts Catalog</h1>
             <p class="small gopit-text-muted mb-0">Maintain parts available for mechanics to attach to customer bookings.</p>
         </div>

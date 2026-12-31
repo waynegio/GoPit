@@ -215,13 +215,6 @@
 @endpush
 
 @section('content')
-    @if (session('status'))
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="status">
-            {{ session('status') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div>
             <a href="{{ route('customer.dashboard') }}" class="btn gopit-outline-btn mb-3">
@@ -256,7 +249,13 @@
             </div>
         </section>
     @elseif (!$activeBooking)
-        <section class="gopit-panel">
+        <section
+            class="gopit-panel"
+            data-booking-poll-url="{{ route('customer.active-booking.poll', $selectedMotorcycle) }}"
+            data-booking-id=""
+            data-booking-status=""
+            data-booking-mechanic-id=""
+        >
             <div class="gopit-empty-box">
                 <h2 class="h5 fw-bold gopit-text-ink mb-2">No active service</h2>
                 <p class="small mb-3">
@@ -273,7 +272,14 @@
             $currentStep = $stepOrder[$activeBooking->status] ?? 0;
         @endphp
 
-        <section class="gopit-panel" aria-labelledby="active-booking-heading">
+        <section
+            class="gopit-panel"
+            aria-labelledby="active-booking-heading"
+            data-booking-poll-url="{{ route('customer.active-booking.poll', $selectedMotorcycle) }}"
+            data-booking-id="{{ $activeBooking->id }}"
+            data-booking-status="{{ $activeBooking->status }}"
+            data-booking-mechanic-id="{{ $activeBooking->mechanic_id ?? '' }}"
+        >
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
                 <div>
                     <h2 class="gopit-panel__heading mb-1" id="active-booking-heading">
@@ -283,13 +289,14 @@
                         {{ $selectedMotorcycle->brand }} {{ $selectedMotorcycle->model }} · {{ $selectedMotorcycle->plate_number }}
                     </p>
                 </div>
-                <span class="gopit-chip">{{ ucwords(str_replace('_', ' ', $activeBooking->status)) }}</span>
+                <span class="gopit-chip" data-booking-status-chip>{{ ucwords(str_replace('_', ' ', $activeBooking->status)) }}</span>
             </div>
 
-            <ol class="gopit-progress list-unstyled mb-4" aria-label="Service progress">
+            <ol class="gopit-progress list-unstyled mb-4" aria-label="Service progress" data-booking-progress>
                 @foreach (['Booked', 'Confirmed', 'In Service', 'Ready'] as $index => $label)
                     <li
                         class="gopit-progress__step {{ $index < $currentStep ? 'gopit-progress__step--done' : '' }} {{ $index === $currentStep ? 'gopit-progress__step--current' : '' }}"
+                        data-step-index="{{ $index }}"
                         @if ($index === $currentStep) aria-current="step" @endif
                     >
                         <span class="gopit-progress__mark" aria-hidden="true"></span>

@@ -81,15 +81,11 @@
 @endpush
 
 @section('content')
-    @if (session('status'))
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="status">
-            {{ session('status') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
+            <a href="{{ route('admin.dashboard') }}" class="btn gopit-outline-btn mb-3">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to dashboard
+            </a>
             <h1 class="h3 fw-bold gopit-text-ink mb-1">Mechanic Accounts</h1>
             <p class="small gopit-text-muted mb-0">Manage workshop accounts and the bookings assigned to each mechanic.</p>
         </div>

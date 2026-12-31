@@ -130,6 +130,46 @@
         border-radius: 0.65rem;
     }
 
+    .gopit-stat-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        height: 100%;
+        padding: 1rem 1.25rem;
+        background-color: #ffffff;
+        border: 1px solid var(--gopit-border);
+        border-radius: 0.85rem;
+    }
+
+    .gopit-stat-card__label {
+        color: var(--gopit-muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    .gopit-stat-card__value {
+        color: var(--gopit-ink);
+        font-size: 1.65rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+
+    .gopit-stat-card__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 0.65rem;
+        background-color: #e7f6ec;
+        border: 1px solid #b6e2c5;
+        color: #166534;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+    }
+
     @media (min-width: 1200px) {
         .gopit-kanban {
             display: grid;
@@ -147,13 +187,6 @@
 @endpush
 
 @section('content')
-    @if (session('status'))
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="status">
-            {{ session('status') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
         <div>
             <h1 class="h3 fw-bold gopit-text-ink mb-1">Service Queue</h1>
@@ -177,6 +210,42 @@
                 <a href="{{ route('mechanic.dashboard') }}" class="btn gopit-outline-btn">Clear</a>
             @endif
         </form>
+    </div>
+
+    <div class="row g-3 mb-4" aria-label="Your completed bookings summary">
+        <div class="col-12 col-sm-4">
+            <div class="gopit-stat-card">
+                <div>
+                    <div class="gopit-stat-card__label mb-1">Completed Today</div>
+                    <div class="gopit-stat-card__value">{{ $completedStats['today'] }}</div>
+                </div>
+                <span class="gopit-stat-card__icon" aria-hidden="true">
+                    <i class="bi bi-check2-circle"></i>
+                </span>
+            </div>
+        </div>
+        <div class="col-12 col-sm-4">
+            <div class="gopit-stat-card">
+                <div>
+                    <div class="gopit-stat-card__label mb-1">Completed This Week</div>
+                    <div class="gopit-stat-card__value">{{ $completedStats['week'] }}</div>
+                </div>
+                <span class="gopit-stat-card__icon" aria-hidden="true">
+                    <i class="bi bi-calendar-week"></i>
+                </span>
+            </div>
+        </div>
+        <div class="col-12 col-sm-4">
+            <div class="gopit-stat-card">
+                <div>
+                    <div class="gopit-stat-card__label mb-1">Completed This Month</div>
+                    <div class="gopit-stat-card__value">{{ $completedStats['month'] }}</div>
+                </div>
+                <span class="gopit-stat-card__icon" aria-hidden="true">
+                    <i class="bi bi-calendar-month"></i>
+                </span>
+            </div>
+        </div>
     </div>
 
     @php

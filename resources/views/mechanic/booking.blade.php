@@ -93,13 +93,6 @@
 @endpush
 
 @section('content')
-    @if (session('status'))
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="status">
-            {{ session('status') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     <div class="mb-4">
         <a href="{{ route('mechanic.dashboard') }}" class="btn gopit-outline-btn mb-3">
             <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to dashboard

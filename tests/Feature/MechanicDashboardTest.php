@@ -353,4 +353,90 @@ class MechanicDashboardTest extends TestCase
             ->assertJsonPath('messages.0.sender_name', 'Cover Mechanic')
             ->assertJsonCount(1, 'messages');
     }
+
+    public function test_mechanic_dashboard_shows_completed_counts_for_logged_in_mechanic(): void
+    {
+        $mechanic = User::create([
+            'name' => 'Logged In Mechanic',
+            'email' => 'logged-mech@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+
+        $otherMechanic = User::create([
+            'name' => 'Other Mechanic',
+            'email' => 'other-mech@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+
+        $customer = User::create([
+            'name' => 'Stats Customer',
+            'email' => 'stats-cust@example.com',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+
+        $motorcycle = Motorcycle::create([
+            'user_id' => $customer->id,
+            'plate_number' => 'B 8888 STS',
+            'brand' => 'Honda',
+            'model' => 'Vario 160',
+            'year' => 2025,
+        ]);
+
+        $now = now('Asia/Jakarta');
+
+        Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'mechanic_id' => $mechanic->id,
+            'booking_date' => $now->toDateString(),
+            'queue_number' => 1,
+            'status' => 'completed',
+            'completed_at' => $now->copy()->utc(),
+        ]);
+
+        $sameWeekDifferentDay = $now->copy()->startOfWeek()->isSameDay($now)
+            ? $now->copy()->startOfWeek()->addDay()
+            : $now->copy()->startOfWeek();
+
+        Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'mechanic_id' => $mechanic->id,
+            'booking_date' => $sameWeekDifferentDay->toDateString(),
+            'queue_number' => 2,
+            'status' => 'completed',
+            'completed_at' => $sameWeekDifferentDay->utc(),
+        ]);
+
+        Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'mechanic_id' => $otherMechanic->id,
+            'booking_date' => $now->toDateString(),
+            'queue_number' => 3,
+            'status' => 'completed',
+            'completed_at' => $now->copy()->utc(),
+        ]);
+
+        Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'mechanic_id' => $mechanic->id,
+            'booking_date' => $now->toDateString(),
+            'queue_number' => 4,
+            'status' => 'in_progress',
+            'completed_at' => null,
+        ]);
+
+        $response = $this->actingAs($mechanic)->get(route('mechanic.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('Completed Today');
+        $response->assertSee('Completed This Week');
+        $response->assertSee('Completed This Month');
+        $response->assertViewHas('completedStats', function (array $stats) use ($sameWeekDifferentDay, $now) {
+            return $stats['today'] === 1
+                && $stats['week'] === 2
+                && $stats['month'] === ($sameWeekDifferentDay->month === $now->month ? 2 : 1);
+        });
+    }
 }

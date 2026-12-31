@@ -80,6 +80,9 @@
 
 @section('content')
     <div class="mb-4">
+        <a href="{{ route('admin.dashboard') }}" class="btn gopit-outline-btn mb-3">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to dashboard
+        </a>
         <h1 class="h3 fw-bold gopit-text-ink mb-1">Booking History</h1>
         <p class="small gopit-text-muted mb-0">All customer bookings, ordered from the latest service date.</p>
     </div>

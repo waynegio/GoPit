@@ -52,9 +52,39 @@ class MechanicDashboardController extends Controller
                 fn (Booking $booking) => $booking->booking_date?->format('Y-m-d') === $dateFilter
             )->values();
 
+        $now = now('Asia/Jakarta');
+        $todayStart = $now->copy()->startOfDay();
+        $todayEnd = $now->copy()->endOfDay();
+        $weekStart = $now->copy()->startOfWeek();
+        $weekEnd = $now->copy()->endOfWeek();
+        $monthStart = $now->copy()->startOfMonth();
+        $monthEnd = $now->copy()->endOfMonth();
+
+        $rangeStartUtc = $weekStart->copy()->min($monthStart)->utc();
+        $rangeEndUtc = $weekEnd->copy()->max($monthEnd)->utc();
+
+        $myCompletedBookings = Booking::where('mechanic_id', $mechanic->id)
+            ->where('status', 'completed')
+            ->whereNotNull('completed_at')
+            ->whereBetween('completed_at', [$rangeStartUtc, $rangeEndUtc])
+            ->get(['id', 'completed_at']);
+
+        $completedStats = [
+            'today' => $myCompletedBookings->filter(
+                fn (Booking $b) => $b->completed_at->timezone('Asia/Jakarta')->betweenIncluded($todayStart, $todayEnd)
+            )->count(),
+            'week' => $myCompletedBookings->filter(
+                fn (Booking $b) => $b->completed_at->timezone('Asia/Jakarta')->betweenIncluded($weekStart, $weekEnd)
+            )->count(),
+            'month' => $myCompletedBookings->filter(
+                fn (Booking $b) => $b->completed_at->timezone('Asia/Jakarta')->betweenIncluded($monthStart, $monthEnd)
+            )->count(),
+        ];
+
         return view('mechanic.dashboard', [
             'mechanic' => $mechanic,
             'bookingsByStatus' => $bookings->groupBy('status'),
+            'completedStats' => $completedStats,
             'dateFilter' => $dateFilter,
             'today' => now(),
         ]);

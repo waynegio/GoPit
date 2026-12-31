@@ -175,9 +175,9 @@
         width: 100%;
         height: auto;
         object-fit: cover;
-        border-radius: 0.6rem;
+        /* border-radius: 0.6rem; */
         background: radial-gradient(120% 120% at 30% 20%, #2a2d36 0%, #14151a 70%);
-        border: 1px solid var(--gopit-border);
+        /* border: 1px solid var(--gopit-border); */
     }
 
     .gopit-bike-name {
@@ -275,13 +275,6 @@
 @endpush
 
 @section('content')
-    @if (session('status'))
-        <div class="alert alert-success alert-dismissible fade show mb-4" role="status">
-            {{ session('status') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     @if ($motorcycles->isEmpty())
         <section class="gopit-empty-panel" aria-labelledby="empty-garage-heading">
             <div class="row g-4 align-items-center">
@@ -320,7 +313,7 @@
                 <div class="col-12 col-lg-5">
                     <div class="gopit-empty-media">
                         <img
-                            src="{{ asset('images/motor.png') }}"
+                            src="{{ asset('images/motor.jpg') }}"
                             alt="Motorcycle illustration"
                             width="320"
                             height="200"
@@ -368,7 +361,7 @@
                     <div class="row g-4 align-items-center">
                         <div class="col-12 col-sm-5">
                             <img
-                                src="{{ asset('images/motor.png') }}"
+                                src="{{ asset('images/motor.jpg') }}"
                                 alt="{{ $selectedMotorcycle->brand }} {{ $selectedMotorcycle->model }}"
                                 width="320"
                                 height="200"
@@ -416,7 +409,14 @@
             </div>
 
             <div class="col-12 col-lg-5">
-                <section class="gopit-panel d-flex flex-column" aria-labelledby="active-service-link-heading">
+                <section
+                    class="gopit-panel d-flex flex-column"
+                    aria-labelledby="active-service-link-heading"
+                    data-booking-poll-url="{{ route('customer.active-booking.poll', $selectedMotorcycle) }}"
+                    data-booking-id="{{ $activeBooking?->id ?? '' }}"
+                    data-booking-status="{{ $activeBooking?->status ?? '' }}"
+                    data-booking-mechanic-id="{{ $activeBooking?->mechanic_id ?? '' }}"
+                >
                     <h2 class="gopit-panel__heading mb-2" id="active-service-link-heading">Active Service</h2>
                     @if ($activeBooking)
                         @php
@@ -431,13 +431,14 @@
                                     {{ $selectedMotorcycle->brand }} {{ $selectedMotorcycle->model }} · {{ $selectedMotorcycle->plate_number }}
                                 </p>
                             </div>
-                            <span class="gopit-chip">{{ ucwords(str_replace('_', ' ', $activeBooking->status)) }}</span>
+                            <span class="gopit-chip" data-booking-status-chip>{{ ucwords(str_replace('_', ' ', $activeBooking->status)) }}</span>
                         </div>
 
-                        <ol class="gopit-progress list-unstyled mb-3" aria-label="Service progress">
+                        <ol class="gopit-progress list-unstyled mb-3" aria-label="Service progress" data-booking-progress>
                             @foreach (['Booked', 'Confirmed', 'In Service', 'Ready'] as $index => $label)
                                 <li
                                     class="gopit-progress__step {{ $index < $currentStep ? 'gopit-progress__step--done' : '' }} {{ $index === $currentStep ? 'gopit-progress__step--current' : '' }}"
+                                    data-step-index="{{ $index }}"
                                     @if ($index === $currentStep) aria-current="step" @endif
                                 >
                                     <span class="gopit-progress__mark" aria-hidden="true"></span>

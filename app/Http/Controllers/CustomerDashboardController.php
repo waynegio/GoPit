@@ -304,4 +304,52 @@ class CustomerDashboardController extends Controller
         return response()->json(['messages' => $messages])
             ->header('Cache-Control', 'no-store');
     }
+
+    public function pollActiveBooking(Request $request, Motorcycle $motorcycle): JsonResponse
+    {
+        $this->ensureCustomer($request);
+
+        abort_unless($motorcycle->user_id === $request->user()->id, 404);
+
+        $data = $request->validate([
+            'booking_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $booking = null;
+        if (!empty($data['booking_id'])) {
+            $booking = Booking::with('mechanic')
+                ->where('id', $data['booking_id'])
+                ->where('motorcycle_id', $motorcycle->id)
+                ->first();
+        }
+
+        if (!$booking) {
+            $booking = Booking::with('mechanic')
+                ->where('motorcycle_id', $motorcycle->id)
+                ->whereIn('status', ['pending', 'confirmed', 'in_progress'])
+                ->orderByDesc('booking_date')
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        $stepIndex = match ($booking?->status) {
+            'pending' => 0,
+            'confirmed' => 1,
+            'in_progress' => 2,
+            'completed' => 3,
+            default => -1,
+        };
+
+        return response()->json([
+            'booking' => $booking ? [
+                'id' => $booking->id,
+                'queue_number' => $booking->queue_number,
+                'status' => $booking->status,
+                'status_label' => ucwords(str_replace('_', ' ', $booking->status)),
+                'step_index' => $stepIndex,
+                'mechanic_id' => $booking->mechanic_id,
+                'mechanic_name' => $booking->mechanic?->name,
+            ] : null,
+        ])->header('Cache-Control', 'no-store');
+    }
 }

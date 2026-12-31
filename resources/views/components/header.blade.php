@@ -50,11 +50,7 @@
             @endif
 
             @if (Auth::user()?->isAdmin())
-                <nav class="d-flex flex-wrap align-items-center gap-2 flex-shrink-1 w-100 w-md-auto order-2 order-md-3 ms-md-auto" aria-label="Admin navigation">
-                    <span class="badge text-bg-dark px-2 py-2">Admin</span>
-                    <a href="{{ route('admin.dashboard') }}" class="btn {{ request()->routeIs('admin.dashboard') ? 'gopit-outline-btn border-dark' : 'gopit-outline-btn' }}" @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif>
-                        Overview
-                    </a>
+                <nav class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0 order-2 order-md-3 ms-md-auto" aria-label="Admin navigation">
                     <a href="{{ route('admin.mechanics.index') }}" class="btn {{ request()->routeIs('admin.mechanics.*') ? 'gopit-outline-btn border-dark' : 'gopit-outline-btn' }}" @if (request()->routeIs('admin.mechanics.*')) aria-current="page" @endif>
                         Mechanics
                     </a>

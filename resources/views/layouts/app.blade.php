@@ -411,6 +411,28 @@
 <body>
     <x-header :customer-name="$navUser?->name ?? ''" :today="$today ?? now()" />
 
+    @if (session('status') || $errors->has('deleteSparepart'))
+        <div class="toast-container position-fixed top-0 end-0 p-3" id="gopit-toast-container" style="z-index: 1080;">
+            @if (session('status'))
+                <div class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="5000">
+                    <div class="d-flex">
+                        <div class="toast-body">{{ session('status') }}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                </div>
+            @endif
+
+            @if ($errors->has('deleteSparepart'))
+                <div class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="7000">
+                    <div class="d-flex">
+                        <div class="toast-body">{{ $errors->first('deleteSparepart') }}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <main class="gopit-main py-4 py-md-5">
         <div class="gopit-container">
             @yield('content')
@@ -791,6 +813,87 @@
                 };
 
                 pollMessages();
+            });
+
+            document.querySelectorAll('#gopit-toast-container .toast').forEach((toastEl) => {
+                bootstrap.Toast.getOrCreateInstance(toastEl).show();
+            });
+
+            document.querySelectorAll('[data-booking-poll-url]').forEach((bookingBox) => {
+                let currentBookingId = bookingBox.dataset.bookingId || '';
+                let currentStatus = bookingBox.dataset.bookingStatus || '';
+                let currentMechanicId = bookingBox.dataset.bookingMechanicId || '';
+
+                const pollBookingStatus = async () => {
+                    if (document.visibilityState === 'visible') {
+                        try {
+                            const url = new URL(bookingBox.dataset.bookingPollUrl, window.location.origin);
+                            if (currentBookingId) {
+                                url.searchParams.set('booking_id', currentBookingId);
+                            }
+
+                            const response = await fetch(url, {
+                                headers: { Accept: 'application/json' },
+                                credentials: 'same-origin',
+                            });
+
+                            if (response.ok) {
+                                const data = await response.json();
+                                const nextBooking = data.booking;
+
+                                if (!nextBooking) {
+                                    if (currentBookingId) {
+                                        window.location.reload();
+                                        return;
+                                    }
+                                } else {
+                                    const nextId = String(nextBooking.id);
+                                    const nextStatus = String(nextBooking.status || '');
+                                    const nextMechanicId = nextBooking.mechanic_id ? String(nextBooking.mechanic_id) : '';
+                                    const terminalChange = (nextStatus === 'completed' || nextStatus === 'cancelled') && currentStatus !== nextStatus;
+                                    const assignmentChanged = nextMechanicId !== currentMechanicId;
+                                    const newBookingAppeared = !currentBookingId && nextId;
+
+                                    if (terminalChange || assignmentChanged || newBookingAppeared || nextId !== currentBookingId) {
+                                        window.location.reload();
+                                        return;
+                                    }
+
+                                    if (nextStatus !== currentStatus) {
+                                        currentStatus = nextStatus;
+                                        bookingBox.dataset.bookingStatus = nextStatus;
+
+                                        const statusChip = bookingBox.querySelector('[data-booking-status-chip]');
+                                        if (statusChip) {
+                                            statusChip.textContent = nextBooking.status_label || nextStatus;
+                                        }
+
+                                        const progressList = bookingBox.querySelector('[data-booking-progress]');
+                                        if (progressList) {
+                                            const stepIndex = Number(nextBooking.step_index ?? 0);
+                                            progressList.querySelectorAll('[data-step-index]').forEach((stepEl) => {
+                                                const idx = Number(stepEl.dataset.stepIndex);
+                                                stepEl.classList.toggle('gopit-progress__step--done', idx < stepIndex);
+                                                stepEl.classList.toggle('gopit-progress__step--current', idx === stepIndex);
+                                                if (idx === stepIndex) {
+                                                    stepEl.setAttribute('aria-current', 'step');
+                                                } else {
+                                                    stepEl.removeAttribute('aria-current');
+                                                }
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        } catch {
+                            // Keep polling silently on transient network issues.
+                        }
+                    }
+
+                    window.setTimeout(pollBookingStatus, 2500);
+                };
+
+                window.setTimeout(pollBookingStatus, 2500);
             });
 
             @if ($isCustomerUser && $errors->bookService->any())

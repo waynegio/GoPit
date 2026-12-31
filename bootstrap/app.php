@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         $middleware->redirectUsersTo(function (Request $request): string {
             $user = $request->user();
             if ($user instanceof User && $user->isAdmin()) {

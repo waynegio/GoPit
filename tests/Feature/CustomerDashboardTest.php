@@ -509,4 +509,94 @@ class CustomerDashboardTest extends TestCase
         $this->actingAs($mechanic)->get(route('customer.history'))->assertForbidden();
         $this->actingAs($admin)->get(route('customer.history'))->assertForbidden();
     }
+
+    public function test_customer_active_booking_poll_returns_live_status_and_renders_toast_notifications(): void
+    {
+        $customer = User::create([
+            'name' => 'Status Poll Customer',
+            'email' => 'status-poll@example.com',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+
+        $mechanic = User::create([
+            'name' => 'Status Poll Mechanic',
+            'email' => 'status-poll-mech@example.com',
+            'password' => 'secret123',
+            'role' => 'mechanic',
+        ]);
+
+        $motorcycle = Motorcycle::create([
+            'user_id' => $customer->id,
+            'plate_number' => 'B 7001 POL',
+            'brand' => 'Honda',
+            'model' => 'Vario 160',
+            'year' => 2025,
+        ]);
+
+        $booking = Booking::create([
+            'motorcycle_id' => $motorcycle->id,
+            'mechanic_id' => $mechanic->id,
+            'booking_date' => now()->toDateString(),
+            'queue_number' => 1,
+            'status' => 'confirmed',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('customer.dashboard', ['motorcycle' => $motorcycle->id]))
+            ->assertOk()
+            ->assertSee(route('customer.active-booking.poll', $motorcycle), false);
+
+        $this->actingAs($customer)
+            ->getJson(route('customer.active-booking.poll', [
+                'motorcycle' => $motorcycle->id,
+                'booking_id' => $booking->id,
+            ]))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('booking.id', $booking->id)
+            ->assertJsonPath('booking.status', 'confirmed')
+            ->assertJsonPath('booking.status_label', 'Confirmed')
+            ->assertJsonPath('booking.step_index', 1)
+            ->assertJsonPath('booking.mechanic_name', 'Status Poll Mechanic');
+
+        $booking->update(['status' => 'in_progress']);
+
+        $this->actingAs($customer)
+            ->getJson(route('customer.active-booking.poll', [
+                'motorcycle' => $motorcycle->id,
+                'booking_id' => $booking->id,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('booking.status', 'in_progress')
+            ->assertJsonPath('booking.status_label', 'In Progress')
+            ->assertJsonPath('booking.step_index', 2);
+
+        $otherCustomer = User::create([
+            'name' => 'Other Status Customer',
+            'email' => 'other-status@example.com',
+            'password' => 'secret123',
+            'role' => 'customer',
+        ]);
+
+        $otherMotorcycle = Motorcycle::create([
+            'user_id' => $otherCustomer->id,
+            'plate_number' => 'B 7002 POL',
+            'brand' => 'Yamaha',
+            'model' => 'NMAX',
+            'year' => 2025,
+        ]);
+
+        $this->actingAs($customer)
+            ->getJson(route('customer.active-booking.poll', $otherMotorcycle))
+            ->assertNotFound();
+
+        $this->actingAs($customer)
+            ->withSession(['status' => 'Booking confirmed.'])
+            ->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertSee('gopit-toast-container', false)
+            ->assertSee('toast-container position-fixed top-0 end-0 p-3', false)
+            ->assertSee('Booking confirmed.');
+    }
 }

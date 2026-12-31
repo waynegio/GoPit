@@ -73,11 +73,13 @@ class AdminDashboardTest extends TestCase
         $response->assertSee(route('admin.spareparts.index'), false);
         $response->assertSee(route('admin.customers.index'), false);
         $response->assertSee(route('admin.bookings.index'), false);
-        $response->assertSee('aria-label="Overview"', false);
+        $response->assertSee('aria-label="Admin navigation"', false);
+        $response->assertDontSee('>Overview</a>', false);
         $response->assertSee('aria-label="Mechanics"', false);
         $response->assertSee('aria-label="Spareparts"', false);
         $response->assertSee('aria-label="Customers"', false);
         $response->assertSee('aria-label="Booking history"', false);
+        $response->assertSee('No bookings yet');
         $response->assertDontSee('No mechanic accounts yet');
 
         $this->actingAs($admin)->get(route('admin.mechanics.index'))
